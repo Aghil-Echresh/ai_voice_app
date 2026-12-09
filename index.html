@@ -47,7 +47,7 @@ button{background:#2563eb;color:#fff;cursor:pointer}.mic{background:#16a34a}.sen
 <script>
 const WORKER_URL = "https://ai-voice-worker.aghilechresh83.workers.dev/";
 const chat=document.getElementById("chat"), input=document.getElementById("text"), status=document.getElementById("status");
-let history=[];
+let history=[];\nconst CLIENT_ID_KEY="ai_voice_client_id";\nlet clientId=localStorage.getItem(CLIENT_ID_KEY);\nif(!clientId){clientId=crypto.randomUUID().replace(/-/g,"");localStorage.setItem(CLIENT_ID_KEY,clientId);}
 
 function add(role,text){
   const wrap=document.createElement("div"); wrap.className="msg "+(role==="user"?"user":"ai");
@@ -72,7 +72,7 @@ function demo(text){
 async function askAI(text){
   const r=await fetch(WORKER_URL,{
     method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({message:text,history})
+    body:JSON.stringify({message:text,history,clientId})
   });
   if(!r.ok) throw new Error("Worker error "+r.status);
   const data=await r.json();
