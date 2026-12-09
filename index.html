@@ -47,7 +47,10 @@ button{background:#2563eb;color:#fff;cursor:pointer}.mic{background:#16a34a}.sen
 <script>
 const WORKER_URL = "https://ai-voice-worker.aghilechresh83.workers.dev/";
 const chat=document.getElementById("chat"), input=document.getElementById("text"), status=document.getElementById("status");
-let history=[];\nconst CLIENT_ID_KEY="ai_voice_client_id";\nlet clientId=localStorage.getItem(CLIENT_ID_KEY);\nif(!clientId){clientId=crypto.randomUUID().replace(/-/g,"");localStorage.setItem(CLIENT_ID_KEY,clientId);}
+let history=[];
+const CLIENT_ID_KEY="ai_voice_client_id";
+let clientId=localStorage.getItem(CLIENT_ID_KEY);
+if(!clientId){clientId=crypto.randomUUID().replace(/-/g,"");localStorage.setItem(CLIENT_ID_KEY,clientId);}
 
 function add(role,text){
   const wrap=document.createElement("div"); wrap.className="msg "+(role==="user"?"user":"ai");
@@ -95,6 +98,23 @@ async function send(){
 }
 input.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 
+async function restoreHistory(){
+  try{
+    const r=await fetch(WORKER_URL+"api/memory?clientId="+encodeURIComponent(clientId));
+    if(!r.ok)return;
+    const data=await r.json();
+    history=Array.isArray(data.history)?data.history:[];
+    chat.innerHTML="";
+    for(const item of history){
+      if(item&&["user","assistant"].includes(item.role)&&typeof item.content==="string") add(item.role==="assistant"?"ai":"user",item.content);
+    }
+    if(!history.length)add("ai","سلام! 👋\nمن آماده‌ام. روی 🎤 بزن و فارسی صحبت کن.");
+    status.textContent="حافظه ابری بازیابی شد";
+  }catch(e){
+    add("ai","سلام! 👋\nمن آماده‌ام. روی 🎤 بزن و فارسی صحبت کن.");
+    status.textContent="حافظه ابری در دسترس نیست؛ گفتگوی جدید شروع شد.";
+  }
+}
 function startVoice(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){status.textContent="مرورگر شما تشخیص گفتار را پشتیبانی نمی‌کند؛ Chrome را امتحان کن.";return}
@@ -105,7 +125,8 @@ function startVoice(){
   r.onend=()=>{if(!input.value)status.textContent="آماده‌ام 🎤"};
   r.start();
 }
-add("ai","سلام! 👋\nمن آماده‌ام. روی 🎤 بزن و فارسی صحبت کن.");
+add("ai","سلام! 👋
+من آماده‌ام. روی 🎤 بزن و فارسی صحبت کن.");
 </script>
 </body>
 </html>
