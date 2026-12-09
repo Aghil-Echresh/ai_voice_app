@@ -108,25 +108,7 @@ async function restoreHistory(){
     for(const item of history){
       if(item&&["user","assistant"].includes(item.role)&&typeof item.content==="string") add(item.role==="assistant"?"ai":"user",item.content);
     }
-    if(!history.length)add("ai","سلام! 👋\nمن آماده‌ام. روی 🎤 بزن و فارسی صحبت کن.");
-    status.textContent="حافظه ابری بازیابی شد";
-  }catch(e){
-    add("ai","سلام! 👋\nمن آماده‌ام. روی 🎤 بزن و فارسی صحبت کن.");
-    status.textContent="حافظه ابری در دسترس نیست؛ گفتگوی جدید شروع شد.";
-  }
-}
-function startVoice(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){status.textContent="مرورگر شما تشخیص گفتار را پشتیبانی نمی‌کند؛ Chrome را امتحان کن.";return}
-  const r=new SR(); r.lang="fa-IR"; r.interimResults=false; r.continuous=false;
-  status.textContent="🎤 گوش می‌دهم…";
-  r.onresult=e=>{input.value=e.results[0][0].transcript;send()};
-  r.onerror=()=>status.textContent="مشکل در دریافت صدا. اجازه میکروفون را بررسی کن.";
-  r.onend=()=>{if(!input.value)status.textContent="آماده‌ام 🎤"};
-  r.start();
-}
-add("ai","سلام! 👋
-من آماده‌ام. روی 🎤 بزن و فارسی صحبت کن.");
+    if(!history.length)restoreHistory();
 </script>
 </body>
 </html>
