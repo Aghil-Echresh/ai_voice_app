@@ -1,34 +1,25 @@
 # AI Voice App 🤖🎤
 
-نسخه آماده‌ی یک دستیار صوتی فارسی برای اجرا روی GitHub Pages.
+دستیار صوتی فارسی با رابط GitHub Pages و حافظهٔ ابری Cloudflare KV.
 
-## امکانات
-- رابط فارسی و RTL
-- تشخیص گفتار فارسی در مرورگر
-- تبدیل پاسخ به صدا
-- حالت آزمایشی بدون API
-- اتصال امن به AI از طریق Cloudflare Worker
-- نگهداری کلید API در Worker و نه در GitHub Pages
+## استقرار فعال
+- Cloudflare Worker: `ai-voice-worker`
+- Endpoint: https://ai-voice-worker.aghilechresh83.workers.dev/
+- KV namespace: `AI_VOICE_APP_MEMORY` (binding: `MEMORY`)
+- مرورگر برای هر دستگاه یک شناسهٔ پایدار می‌سازد و تاریخچهٔ آخرین ۲۰ پیام را در KV نگه می‌دارد.
+- هنگام بازشدن برنامه، تاریخچهٔ قبلی از مسیر `/api/memory` بازیابی می‌شود.
 
-## نصب ساده
+## راه‌اندازی لازم
+در Cloudflare Dashboard → Workers & Pages → ai-voice-worker → Settings → Variables and Secrets یک Secret با نام `OPENAI_API_KEY` اضافه کن. مقدار کلید را فقط در Cloudflare وارد کن، نه در GitHub.
+متغیر اختیاری `AI_MODEL` برای انتخاب مدل است؛ پیش‌فرض `gpt-5-mini` است.
 
-### 1) GitHub Pages
-فایل `index.html` را در ریشه Repository قرار بده و GitHub Pages را فعال کن.
+## اجرا
+GitHub Pages را برای شاخهٔ اصلی فعال کن و `index.html` را باز کن. آدرس Worker از قبل در فایل قرار دارد.
 
-### 2) Cloudflare Worker
-فایل `worker.js` را به عنوان Worker ایجاد/Deploy کن.
+## API
+- `GET /` وضعیت Worker
+- `POST /` بدنهٔ `{ clientId, message, history }`
+- `GET /api/memory?clientId=...` بازیابی تاریخچه
 
-در تنظیمات Worker یک Secret با نام زیر بساز:
-`OPENAI_API_KEY`
-
-و در صورت نیاز یک متغیر:
-`AI_MODEL`
-
-### 3) اتصال
-در `index.html` این خط را پیدا کن:
-`const WORKER_URL = "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev";`
-
-و آدرس واقعی Worker خودت را جایگزین کن.
-
-## نکته امنیتی
-کلید API را هرگز داخل `index.html` عمومی GitHub قرار نده.
+## حریم خصوصی
+حافظه به شناسهٔ تصادفی همین مرورگر متصل است. پاک‌کردن داده‌های سایت یا تغییر مرورگر/دستگاه، شناسهٔ جدیدی می‌سازد و حافظهٔ قبلی خودکار منتقل نمی‌شود. اطلاعات حساس یا رمزها را در گفتگو ذخیره نکن.
