@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "سارا | دستیار هوشمند فارسی",
+  "short_name": "سارا",
+  "description": "دستیار گفت‌وگوی فارسی با ورودی صوتی و حافظه ابری",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#101a2b",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
