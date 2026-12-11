@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101a2b"><title>سارا | دستیار هوشمند</title>
+<meta name="theme-color" content="#101a2b"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/app-icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>سارا | دستیار هوشمند</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f5f7fb;font-family:Tahoma,Arial,sans-serif}
 .app{max-width:780px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at top,#1b2940,#0b1220 55%)}
@@ -45,4 +45,5 @@ document.getElementById("send").addEventListener("click",send);input.addEventLis
 document.getElementById("clear").onclick=()=>{chat.innerHTML="";status("فقط نمایش گفتگو پاک شد؛ حافظه ابری حذف نشده است")};
 document.getElementById("mic").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود","error");return}const rec=new SR();rec.lang="fa-IR";rec.onresult=e=>{input.value=e.results[0][0].transcript;send()};rec.onerror=()=>status("تشخیص صدا انجام نشد","error");rec.start()};
 check();restoreHistory();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("PWA registration failed",e)));}
 </script></body></html>
