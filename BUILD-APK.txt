@@ -1,0 +1,1 @@
+Push trigger for Android APK workflow. Build output is published as the dastyar-man-android-debug GitHub Actions artifact.
