@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a2b"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/app-icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>سارا | دستیار هوشمند</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f5f7fb;font-family:Tahoma,Arial,sans-serif}
+.app{max-width:780px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at top,#1b2940,#0b1220 55%)}
+header{padding:18px 16px;border-bottom:1px solid #29364a;background:#111b2d;position:sticky;top:0;z-index:2}
+h1{font-size:21px;margin:0 0 5px}.sub{font-size:12px;color:#aab8ca}
+#chat{flex:1;padding:16px;overflow:auto}.msg{display:flex;margin:12px 0}.msg.user{justify-content:flex-start}.msg.ai{justify-content:flex-end}
+.bubble{max-width:88%;padding:12px 15px;border-radius:17px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.user .bubble{background:#2859a8;border-bottom-right-radius:5px}.ai .bubble{background:#202d42;border:1px solid #31435c;border-bottom-left-radius:5px}
+.bottom{padding:12px;background:#111b2d;border-top:1px solid #29364a;position:sticky;bottom:0}
+.row{display:flex;gap:8px}.row input{flex:1;min-width:0}input,button{border:0;border-radius:13px;padding:13px;font:inherit}input{background:#202d42;color:white;outline:1px solid #34465f}
+button{background:#4f46e5;color:white;cursor:pointer}button:disabled{opacity:.5}.mic{background:#15805d}.send{min-width:54px}
+.quick{display:flex;gap:7px;overflow:auto;margin-bottom:10px}.quick button{white-space:nowrap;background:#25344b;font-size:12px;padding:9px 12px}
+.status{font-size:11px;color:#aab8ca;margin-top:8px;text-align:center;min-height:18px}.status.error{color:#ff9b9b}.status.ok{color:#8de4b5}
+.tools{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.tools button{background:transparent;color:#9eafc5;font-size:11px;padding:4px}
+</style></head>
+<body><div class="app">
+<header><h1>سارا، دستیار هوشمند</h1><div class="sub">گفت‌وگوی فارسی با حافظه ابری</div></header>
+<main id="chat" aria-live="polite"></main>
+<div class="bottom">
+<div class="quick"><button onclick="quick('سلام سارا، خودت را معرفی کن')">معرفی</button><button onclick="quick('چه کارهایی می‌توانی انجام بدهی؟')">امکانات</button><button onclick="quick('یک لطیفه کوتاه بگو')">لطیفه</button></div>
+<div class="row"><input id="text" placeholder="پیامت را بنویس..." autocomplete="off"><button class="mic" id="mic" title="گفتار به متن">🎤</button><button class="send" id="send">➤</button></div>
+<div class="status" id="status">در حال بررسی اتصال…</div>
+<div class="tools"><span class="sub" id="memoryState">حافظه ابری: در انتظار</span><button id="clear">پاک‌کردن نمایش گفتگو</button></div>
+</div></div>
+<script>
+const WORKER_URL="https://ai-voice-worker.aghilechresh83.workers.dev";
+const chat=document.getElementById("chat"),input=document.getElementById("text"),statusEl=document.getElementById("status"),memoryState=document.getElementById("memoryState");
+const CLIENT_ID_KEY="ai_voice_client_id";
+let clientId=localStorage.getItem(CLIENT_ID_KEY);
+if(!clientId){clientId=(crypto.randomUUID?crypto.randomUUID().replace(/-/g,""):(Date.now().toString(36)+Math.random().toString(36).slice(2)));localStorage.setItem(CLIENT_ID_KEY,clientId)}
+let history=[],busy=false;
+function status(t,kind=""){statusEl.textContent=t;statusEl.className="status "+kind}
+function add(role,text){const w=document.createElement("div");w.className="msg "+(role==="user"?"user":"ai");const b=document.createElement("div");b.className="bubble";b.textContent=text;w.appendChild(b);chat.appendChild(w);chat.scrollTop=chat.scrollHeight}
+function speak(t){if(window.AndroidBridge&&AndroidBridge.speak){AndroidBridge.speak(t);return}if(!("speechSynthesis"in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="fa-IR";u.rate=.96;speechSynthesis.speak(u)}
+async function check(){try{const r=await fetch(WORKER_URL+"/");const d=await r.json();if(!r.ok)throw Error("HTTP "+r.status);memoryState.textContent="حافظه ابری: "+(d.memory?"متصل":"قطع");status(d.aiConfigured?"اتصال Worker و کلید هوش مصنوعی برقرار است":"Worker متصل است، اما کلید OPENAI_API_KEY هنوز تنظیم نشده است",d.aiConfigured?"ok":"error");}catch(e){status("اتصال به Worker ناموفق بود: "+e.message,"error")}}
+async function restoreHistory(){try{const r=await fetch(WORKER_URL+"/api/memory?clientId="+encodeURIComponent(clientId));const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"HTTP "+r.status);history=Array.isArray(d.history)?d.history:[];chat.innerHTML="";for(const m of history){if(m&&["user","assistant"].includes(m.role)&&typeof m.content==="string")add(m.role,m.content)}memoryState.textContent="حافظه ابری: متصل، "+history.length+" پیام";}catch(e){memoryState.textContent="حافظه ابری: خطا در بازیابی";}}
+async function send(){const text=input.value.trim();if(!text||busy)return;input.value="";add("user",text);history.push({role:"user",content:text});busy=true;document.getElementById("send").disabled=true;status("سارا در حال فکر کردن است…");try{const r=await fetch(WORKER_URL+"/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,history,clientId})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||("HTTP "+r.status));add("assistant",d.answer);history.push({role:"assistant",content:d.answer});history=history.slice(-20);memoryState.textContent="حافظه ابری: ذخیره شد";status("پاسخ دریافت شد","ok");speak(d.answer)}catch(e){const msg="خطا در پاسخ‌گویی: "+e.message;add("assistant",msg);status(msg,"error")}finally{busy=false;document.getElementById("send").disabled=false}}
+function quick(t){input.value=t;send()}
+document.getElementById("send").addEventListener("click",send);input.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+document.getElementById("clear").onclick=()=>{chat.innerHTML="";status("فقط نمایش گفتگو پاک شد؛ حافظه ابری حذف نشده است")};
+window.onNativeSpeechResult=(value)=>{if(value){input.value=value;send()}else status("گفتار تشخیص داده نشد","error")};document.getElementById("mic").onclick=()=>{if(window.AndroidBridge&&AndroidBridge.startListening){AndroidBridge.startListening();return}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود","error");return}const rec=new SR();rec.lang="fa-IR";rec.onresult=e=>{input.value=e.results[0][0].transcript;send()};rec.onerror=()=>status("تشخیص صدا انجام نشد","error");rec.start()};
+check();restoreHistory();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("PWA registration failed",e)));}
+</script></body></html>
