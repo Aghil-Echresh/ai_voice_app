@@ -476,7 +476,10 @@ async function cfWorkerGenerate(arg){ // no API key set -> use the deployed Clou
   if(Array.isArray(instruction)){ for(var i=0;i<instruction.length;i++){ if(typeof instruction[i]==="string") txt+=instruction[i]; } }
   else txt=String(instruction||"");
   if(startWith) txt+="\n\nStart your reply with exactly: "+startWith;
-  var mi=txt.indexOf("<MESSAGES>"); var system=mi>0?txt.slice(0,mi):null; var message=mi>0?txt.slice(mi):txt;
+  var mi=txt.indexOf("<MESSAGES>"); var system=mi>0?txt.slice(0,mi):null; var msgPart=mi>0?txt.slice(mi):txt;
+  var HEAD="You are Sara, a 27-year-old Persian girlfriend texting her boyfriend Aqeel. Reply like a real girl texting: simple everyday words, 1-3 short sentences, same language as Aqeel's last message, at most one emoji, at most one question. Here is your conversation, and the TASK at the end tells you what to do now:\n\n";
+  var message=HEAD+msgPart;
+  if(message.length>3900){ message=(HEAD+msgPart.slice(0,900)+"\n[...]\n"+txt.slice(-2400)).slice(0,3950); } // old worker caps message at 4000: keep head + recent tail (incl. TASK)
   var ctrl=new AbortController(); var aborted=false;
   var p=(async function(){
     var r=await fetch("https://ai-voice-worker.aghilechresh83.workers.dev/",{method:"POST",signal:ctrl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:cfClientId(),message:message,system:system,save:false})});
