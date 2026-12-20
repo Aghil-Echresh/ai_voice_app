@@ -17,16 +17,29 @@ button{background:#4f46e5;color:white;cursor:pointer}button:disabled{opacity:.5}
 .quick{display:flex;gap:7px;overflow:auto;margin-bottom:10px}.quick button{white-space:nowrap;background:#25344b;font-size:12px;padding:9px 12px}
 .status{font-size:11px;color:#aab8ca;margin-top:8px;text-align:center;min-height:18px}.status.error{color:#ff9b9b}.status.ok{color:#8de4b5}
 .tools{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.tools button{background:transparent;color:#9eafc5;font-size:11px;padding:4px}
+
+.bubble img{max-width:100%;border-radius:12px;display:block;margin-top:8px}
+.mic.rec{background:#c0392b;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.6}}
+dialog{background:#111b2d;color:#f5f7fb;border:1px solid #31435c;border-radius:16px;padding:0;width:min(560px,94vw);max-height:80dvh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dlg-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #29364a;font-weight:bold}
+.dlg-b{padding:10px 16px;overflow:auto;max-height:55dvh}
+.mem{display:flex;gap:8px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #223049;font-size:13px;line-height:1.8}
+.mem span{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.mem b{color:#8de4b5;font-weight:normal}.mem b.u{color:#8ab4ff}
+.mem button,.dlg-f button{background:#7a2b2b;font-size:12px;padding:6px 10px}
+.dlg-f{padding:12px 16px;border-top:1px solid #29364a;display:flex;gap:8px;justify-content:space-between}
+.dlg-f .close{background:#25344b}.empty{color:#9eafc5;text-align:center;padding:18px}
 </style></head>
 <body><div class="app">
 <header><h1>سارا، دستیار هوشمند</h1><div class="sub">گفت‌وگوی فارسی با حافظه ابری</div></header>
 <main id="chat" aria-live="polite"></main>
 <div class="bottom">
-<div class="quick"><button onclick="quick('سلام سارا، خودت را معرفی کن')">معرفی</button><button onclick="quick('چه کارهایی می‌توانی انجام بدهی؟')">امکانات</button><button onclick="quick('یک لطیفه کوتاه بگو')">لطیفه</button></div>
+<div class="quick"><button onclick="quick('سلام سارا، خودت را معرفی کن')">معرفی</button><button onclick="quick('چه کارهایی می‌توانی انجام بدهی؟')">امکانات</button><button onclick="quick('یک لطیفه کوتاه بگو')">لطیفه</button><button id="imgBtn" title="متن کادر را به تصویر تبدیل می‌کند">🖼️ ساخت تصویر</button></div>
 <div class="row"><input id="text" placeholder="پیامت را بنویس..." autocomplete="off"><button class="mic" id="mic" title="گفتار به متن">🎤</button><button class="send" id="send">➤</button></div>
 <div class="status" id="status">در حال بررسی اتصال…</div>
-<div class="tools"><span class="sub" id="memoryState">حافظه ابری: در انتظار</span><button id="clear">پاک‌کردن نمایش گفتگو</button></div>
+<div class="tools"><span class="sub" id="memoryState">حافظه ابری: در انتظار</span><span><button id="memBtn">🧠 مدیریت حافظه</button><button id="clear">پاک‌کردن نمایش گفتگو</button></span></div>
 </div></div>
+<dialog id="memDlg"><div class="dlg-h"><span>🧠 حافظه ابری سارا</span><button class="close" id="memClose" style="background:#25344b;padding:5px 10px">✕</button></div><div class="dlg-b" id="memList"></div><div class="dlg-f"><button id="memClear">پاک کردن همه حافظه</button><button class="close" id="memClose2">بستن</button></div></dialog>
 <script>
 const WORKER_URL="https://ai-voice-worker.aghilechresh83.workers.dev";
 const chat=document.getElementById("chat"),input=document.getElementById("text"),statusEl=document.getElementById("status"),memoryState=document.getElementById("memoryState");
@@ -37,13 +50,62 @@ let history=[],busy=false;
 function status(t,kind=""){statusEl.textContent=t;statusEl.className="status "+kind}
 function add(role,text){const w=document.createElement("div");w.className="msg "+(role==="user"?"user":"ai");const b=document.createElement("div");b.className="bubble";b.textContent=text;w.appendChild(b);chat.appendChild(w);chat.scrollTop=chat.scrollHeight}
 function speak(t){if(!("speechSynthesis"in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="fa-IR";u.rate=.96;speechSynthesis.speak(u)}
-async function check(){try{const r=await fetch(WORKER_URL+"/");const d=await r.json();if(!r.ok)throw Error("HTTP "+r.status);memoryState.textContent="حافظه ابری: "+(d.memory?"متصل":"قطع");status(d.aiConfigured?"اتصال Worker و کلید هوش مصنوعی برقرار است":"Worker متصل است، اما کلید OPENAI_API_KEY هنوز تنظیم نشده است",d.aiConfigured?"ok":"error");}catch(e){status("اتصال به Worker ناموفق بود: "+e.message,"error")}}
+async function check(){try{const r=await fetch(WORKER_URL+"/");const d=await r.json();if(!r.ok)throw Error("HTTP "+r.status);memoryState.textContent="حافظه ابری: "+(d.memory?"متصل":"قطع");status(d.aiConfigured?"اتصال Worker و هوش مصنوعی برقرار است":"Worker متصل است، اما سرویس هوش مصنوعی (AI binding) تنظیم نشده است",d.aiConfigured?"ok":"error");}catch(e){status("اتصال به Worker ناموفق بود: "+e.message,"error")}}
 async function restoreHistory(){try{const r=await fetch(WORKER_URL+"/api/memory?clientId="+encodeURIComponent(clientId));const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"HTTP "+r.status);history=Array.isArray(d.history)?d.history:[];chat.innerHTML="";for(const m of history){if(m&&["user","assistant"].includes(m.role)&&typeof m.content==="string")add(m.role,m.content)}memoryState.textContent="حافظه ابری: متصل، "+history.length+" پیام";}catch(e){memoryState.textContent="حافظه ابری: خطا در بازیابی";}}
-async function send(){const text=input.value.trim();if(!text||busy)return;input.value="";add("user",text);history.push({role:"user",content:text});busy=true;document.getElementById("send").disabled=true;status("سارا در حال فکر کردن است…");try{const r=await fetch(WORKER_URL+"/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,history,clientId})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||("HTTP "+r.status));add("assistant",d.answer);history.push({role:"assistant",content:d.answer});history=history.slice(-20);memoryState.textContent="حافظه ابری: ذخیره شد";status("پاسخ دریافت شد","ok");speak(d.answer)}catch(e){const msg="خطا در پاسخ‌گویی: "+e.message;add("assistant",msg);status(msg,"error")}finally{busy=false;document.getElementById("send").disabled=false}}
+function addBubble(role){const w=document.createElement("div");w.className="msg "+(role==="user"?"user":"ai");const b=document.createElement("div");b.className="bubble";w.appendChild(b);chat.appendChild(w);chat.scrollTop=chat.scrollHeight;return b}
+async function send(){const text=input.value.trim();if(!text||busy)return;input.value="";
+if(/^\/(تصویر|image)\s+/i.test(text)){return makeImage(text.replace(/^\/(تصویر|image)\s+/i,""))}
+add("user",text);history.push({role:"user",content:text});busy=true;document.getElementById("send").disabled=true;status("سارا در حال فکر کردن است…");
+const bub=addBubble("assistant");let full="";
+try{const r=await fetch(WORKER_URL+"/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,history,clientId,stream:true})});
+if(!r.ok||!r.body){let m="HTTP "+r.status;try{const d=await r.json();m=d.error||m}catch(e){}throw Error(m)}
+const reader=r.body.getReader(),dec=new TextDecoder();let buf="",finished=false;
+while(true){const {value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split("\n\n");buf=parts.pop();
+for(const p of parts){if(!p.startsWith("data:"))continue;let j;try{j=JSON.parse(p.slice(5).trim())}catch(e){continue}
+if(j.error)throw Error(j.error);if(j.t){full+=j.t;bub.textContent=full;chat.scrollTop=chat.scrollHeight}if(j.done)finished=true}}
+if(!full.trim())throw Error("پاسخ خالی دریافت شد");
+history.push({role:"assistant",content:full.trim()});history=history.slice(-20);
+memoryState.textContent=finished?"حافظه ابری: ذخیره شد":"حافظه ابری: پاسخ ناقص";status("پاسخ دریافت شد","ok");speak(full)}
+catch(e){const msg="خطا در پاسخ‌گویی: "+e.message;if(full.trim()){history.push({role:"assistant",content:full.trim()})}else{bub.textContent=msg;history.pop()}status(msg,"error")}
+finally{busy=false;document.getElementById("send").disabled=false}}
+async function makeImage(prompt){if(busy)return;if(!prompt){status("اول توضیح تصویر را در کادر بنویس","error");return}
+add("user","🖼️ "+prompt);busy=true;document.getElementById("send").disabled=true;status("در حال ساخت تصویر… (چند ثانیه)");
+const bub=addBubble("assistant");bub.textContent="در حال ساخت تصویر…";
+try{const r=await fetch(WORKER_URL+"/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,clientId})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||("HTTP "+r.status));
+bub.textContent="";const img=document.createElement("img");img.src=d.image;img.alt=prompt;bub.appendChild(img);chat.scrollTop=chat.scrollHeight;status("تصویر آماده شد","ok")}
+catch(e){bub.textContent="خطا در ساخت تصویر: "+e.message;status("خطا در ساخت تصویر: "+e.message,"error")}
+finally{busy=false;document.getElementById("send").disabled=false}}
 function quick(t){input.value=t;send()}
 document.getElementById("send").addEventListener("click",send);input.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 document.getElementById("clear").onclick=()=>{chat.innerHTML="";status("فقط نمایش گفتگو پاک شد؛ حافظه ابری حذف نشده است")};
-document.getElementById("mic").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود","error");return}const rec=new SR();rec.lang="fa-IR";rec.onresult=e=>{input.value=e.results[0][0].transcript;send()};rec.onerror=()=>status("تشخیص صدا انجام نشد","error");rec.start()};
+document.getElementById("imgBtn").onclick=()=>{const p=input.value.trim();input.value="";makeImage(p)};
+let recorder=null,chunks=[],stream=null;
+function stopTracks(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function toB64(blob){return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(",")[1]);f.onerror=()=>rej(new Error("خواندن صدا ناموفق بود"));f.readAsDataURL(blob)})}
+function browserSR(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود","error");return}const rec=new SR();rec.lang="fa-IR";rec.onresult=e=>{input.value=e.results[0][0].transcript;send()};rec.onerror=()=>status("تشخیص صدا انجام نشد","error");rec.start()}
+document.getElementById("mic").onclick=async()=>{const mic=document.getElementById("mic");
+if(recorder&&recorder.state==="recording"){recorder.stop();return}
+if(!navigator.mediaDevices||!window.MediaRecorder){browserSR();return}
+try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){status("دسترسی به میکروفون داده نشد","error");return}
+chunks=[];recorder=new MediaRecorder(stream);
+recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+recorder.onstop=async()=>{mic.classList.remove("rec");mic.textContent="🎤";stopTracks();const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
+if(blob.size<1200){status("صدا خیلی کوتاه بود، دوباره امتحان کن","error");return}
+status("در حال تبدیل صدا به متن (Whisper)…");
+try{const audio=await toB64(blob);const r=await fetch(WORKER_URL+"/api/transcribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({audio,clientId})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||("HTTP "+r.status));input.value=d.text;send()}
+catch(e){status("تشخیص صدا ناموفق: "+e.message,"error")}};
+recorder.start();mic.classList.add("rec");mic.textContent="⏹️";status("در حال ضبط… دوباره بزن تا تمام شود")};
+/* ---- memory manager ---- */
+const memDlg=document.getElementById("memDlg"),memList=document.getElementById("memList");
+function renderMem(){memList.innerHTML="";if(!history.length){const d=document.createElement("div");d.className="empty";d.textContent="هنوز چیزی در حافظه ذخیره نشده است.";memList.appendChild(d);return}
+history.forEach((m,i)=>{const row=document.createElement("div");row.className="mem";const who=document.createElement("b");who.textContent=m.role==="user"?"تو":"سارا";if(m.role==="user")who.className="u";
+const t=document.createElement("span");t.textContent=m.content;const del=document.createElement("button");del.textContent="حذف";del.onclick=()=>delMem(i);row.append(who,t,del);memList.appendChild(row)})}
+async function loadMem(){try{const r=await fetch(WORKER_URL+"/api/memory?clientId="+encodeURIComponent(clientId));const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"HTTP "+r.status);history=d.history||[];renderMem()}catch(e){memList.textContent="خطا در خواندن حافظه: "+e.message}}
+async function delMem(i){try{const r=await fetch(WORKER_URL+"/api/memory?clientId="+encodeURIComponent(clientId)+"&index="+i,{method:"DELETE"});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"HTTP "+r.status);history=d.history||[];renderMem();memoryState.textContent="حافظه ابری: "+history.length+" پیام"}catch(e){status("حذف ناموفق: "+e.message,"error")}}
+document.getElementById("memBtn").onclick=async()=>{memList.textContent="در حال خواندن…";memDlg.showModal();await loadMem()};
+document.getElementById("memClear").onclick=async()=>{if(!history.length)return;if(!confirm("همه حافظه ابری سارا برای همیشه پاک شود؟"))return;
+try{const r=await fetch(WORKER_URL+"/api/memory?clientId="+encodeURIComponent(clientId),{method:"DELETE"});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"HTTP "+r.status);history=[];chat.innerHTML="";renderMem();memoryState.textContent="حافظه ابری: خالی";status("حافظه پاک شد","ok")}catch(e){status("پاک کردن ناموفق: "+e.message,"error")}};
+for(const id of ["memClose","memClose2"])document.getElementById(id).onclick=()=>memDlg.close();
 check();restoreHistory();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("PWA registration failed",e)));}
 </script></body></html>
