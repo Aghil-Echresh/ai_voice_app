@@ -1,111 +1,723 @@
-<!doctype html>
-<html lang="fa" dir="rtl">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101a2b"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/app-icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>سارا | دستیار هوشمند</title>
-<style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f5f7fb;font-family:Tahoma,Arial,sans-serif}
-.app{max-width:780px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at top,#1b2940,#0b1220 55%)}
-header{padding:18px 16px;border-bottom:1px solid #29364a;background:#111b2d;position:sticky;top:0;z-index:2}
-h1{font-size:21px;margin:0 0 5px}.sub{font-size:12px;color:#aab8ca}
-#chat{flex:1;padding:16px;overflow:auto}.msg{display:flex;margin:12px 0}.msg.user{justify-content:flex-start}.msg.ai{justify-content:flex-end}
-.bubble{max-width:88%;padding:12px 15px;border-radius:17px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
-.user .bubble{background:#2859a8;border-bottom-right-radius:5px}.ai .bubble{background:#202d42;border:1px solid #31435c;border-bottom-left-radius:5px}
-.bottom{padding:12px;background:#111b2d;border-top:1px solid #29364a;position:sticky;bottom:0}
-.row{display:flex;gap:8px}.row input{flex:1;min-width:0}input,button{border:0;border-radius:13px;padding:13px;font:inherit}input{background:#202d42;color:white;outline:1px solid #34465f}
-button{background:#4f46e5;color:white;cursor:pointer}button:disabled{opacity:.5}.mic{background:#15805d}.send{min-width:54px}
-.quick{display:flex;gap:7px;overflow:auto;margin-bottom:10px}.quick button{white-space:nowrap;background:#25344b;font-size:12px;padding:9px 12px}
-.status{font-size:11px;color:#aab8ca;margin-top:8px;text-align:center;min-height:18px}.status.error{color:#ff9b9b}.status.ok{color:#8de4b5}
-.tools{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.tools button{background:transparent;color:#9eafc5;font-size:11px;padding:4px}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sara - standalone</title>
+<link rel="stylesheet" href="src/styles/sara.css">
+<link rel="stylesheet" href="src/styles/nika.css">
+<link rel="stylesheet" href="src/styles/whatsapp.css">
+<style>html,body{margin:0;padding:0;background:#0b0b10}body{text-align:initial}</style>
+</head>
+<body>
+<div id="app">
+  <div id="phoneChrome" aria-hidden="true">
+    <span id="phoneClock">9:41</span>
+    <span id="phoneIsland"></span>
+    <span id="phoneNet">
+      <svg viewBox="0 0 20 12" width="18" height="11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+      <svg viewBox="0 0 16 12" width="16" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7.2a6.4 6.4 0 0 1 8 0"/><circle cx="8" cy="10" r="1.3" fill="currentColor" stroke="none"/></svg>
+      <svg viewBox="0 0 27 12" width="25" height="11" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" stroke="currentColor" opacity="0.5"/><rect x="2.5" y="2.5" width="15" height="7" rx="2" fill="currentColor"/><path d="M24.5 4v4a2 2 0 0 0 0-4z" fill="currentColor" opacity="0.5"/></svg>
+    </span>
+  </div>
+  <header id="topBar">
+    <button id="nikaMenuBtn" class="hbtn" title="Menu — Dialogues, Studio, Memory, Diary, Gifts">☰</button>
+    <img id="avatarImg" src="src/file_000000008b8c820aa5eff50f938ad333.png" alt="Sara" />
+    <div id="nameBox">
+      <div id="nameEl">Sara 💋</div>
+      <div id="statusEl"><span id="dotEl"></span><span id="statusTextEl">online · waiting for Aqeel</span></div>
+    </div>
+    <button id="juliaBtn" class="hbtn" title="Secrets models 🏋️">🏋️</button>
+    <button id="callBtn" class="hbtn call" title="Live voice call with Sara">📞</button>
+    <button id="videoBtn" class="hbtn call" title="Video call with Sara 📹">📹</button>
+  </header>
+  <div id="relBar" title="Relationship level">
+    <span id="relName">💗 Stranger</span>
+    <div id="relTrack"><div id="relFill"></div></div>
+    <span id="relNext"></span>
+  </div>
 
-.bubble img{max-width:100%;border-radius:12px;display:block;margin-top:8px}
-.mic.rec{background:#c0392b;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.6}}
-dialog{background:#111b2d;color:#f5f7fb;border:1px solid #31435c;border-radius:16px;padding:0;width:min(560px,94vw);max-height:80dvh}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-.dlg-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #29364a;font-weight:bold}
-.dlg-b{padding:10px 16px;overflow:auto;max-height:55dvh}
-.mem{display:flex;gap:8px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #223049;font-size:13px;line-height:1.8}
-.mem span{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}.mem b{color:#8de4b5;font-weight:normal}.mem b.u{color:#8ab4ff}
-.mem button,.dlg-f button{background:#7a2b2b;font-size:12px;padding:6px 10px}
-.dlg-f{padding:12px 16px;border-top:1px solid #29364a;display:flex;gap:8px;justify-content:space-between}
-.dlg-f .close{background:#25344b}.empty{color:#9eafc5;text-align:center;padding:18px}
-</style></head>
-<body><div class="app">
-<header><h1>سارا، دستیار هوشمند</h1><div class="sub">گفت‌وگوی فارسی با حافظه ابری</div></header>
-<main id="chat" aria-live="polite"></main>
-<div class="bottom">
-<div class="quick"><button onclick="quick('سلام سارا، خودت را معرفی کن')">معرفی</button><button onclick="quick('چه کارهایی می‌توانی انجام بدهی؟')">امکانات</button><button onclick="quick('یک لطیفه کوتاه بگو')">لطیفه</button><button id="imgBtn" title="متن کادر را به تصویر تبدیل می‌کند">🖼️ ساخت تصویر</button></div>
-<div class="row"><input id="text" placeholder="پیامت را بنویس..." autocomplete="off"><button class="mic" id="mic" title="گفتار به متن">🎤</button><button class="send" id="send">➤</button></div>
-<div class="status" id="status">در حال بررسی اتصال…</div>
-<div class="tools"><span class="sub" id="memoryState">حافظه ابری: در انتظار</span><span><button id="memBtn">🧠 مدیریت حافظه</button><button id="clear">پاک‌کردن نمایش گفتگو</button></span></div>
-</div></div>
-<dialog id="memDlg"><div class="dlg-h"><span>🧠 حافظه ابری سارا</span><button class="close" id="memClose" style="background:#25344b;padding:5px 10px">✕</button></div><div class="dlg-b" id="memList"></div><div class="dlg-f"><button id="memClear">پاک کردن همه حافظه</button><button class="close" id="memClose2">بستن</button></div></dialog>
+  <main id="views">
+    <section id="view-chat">
+      <div id="chatCtn"></div>
+      <div id="typingRow" hidden>
+        <div id="typingBubble"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div>
+      </div>
+      <div id="sceneRow"></div>
+      <div id="suggestRow"></div>
+      <div id="inputRow">
+        <button id="micBtn" class="cbtn" title="Talk to Sara">🎤</button>
+        <input id="msgInput" type="text" placeholder="بنویس عزیزم… 💋" autocomplete="off" maxlength="2000" />
+        <button id="plusBtn" class="cbtn" title="امکانات بیشتر">＋</button>
+        <button id="sendBtn" class="cbtn send">➤</button>
+        <button id="stopBtn" class="cbtn" hidden>■</button>
+        <div id="sheetRow" hidden>
+          <button id="photoBtn" class="sbtn" title="Ask Sara for a photo">📷</button>
+          <button id="studioBtn" class="sbtn" title="استودیو ساخت عکس و فیلم 🎨🎬">🪄</button>
+          <button id="attachBtn" class="sbtn" title="Send Sara a photo or video">📎</button>
+          <button id="storyBtn" class="sbtn" title="حالت داستان 📖">📖</button>
+          <button id="roleBtn" class="sbtn" title="سناریوهای نقش‌آفرینی 🎭">🎭</button>
+        </div>
+        <input id="fileInput" type="file" accept="image/*,video/*" hidden>
+      </div>
+    </section>
+
+    <section id="view-gallery" hidden>
+      <div class="pageHead">📸 گالری یادگاری</div>
+      <div class="pageSub">عکس‌هایی که به سارا سپردی — روی هرکدوم بزنی برات می‌فرسته 💋</div>
+      <div id="galGrid"></div>
+      <div id="galStatus"></div>
+    </section>
+
+    <section id="view-profile" hidden>
+      <div class="profTop">
+        <img id="profAvatar" src="src/file_000000008b8c820aa5eff50f938ad333.png" alt="Sara" />
+        <div id="profName">Sara 💋</div>
+        <div id="profStatus">online · waiting for Aqeel</div>
+      </div>
+     <div class="profRows">
+       <div class="profRow"><button id="voiceBtn" class="pbtn" title="Sara's voice on/off">🔇</button><span class="ptxt">خوانش خودکار پیام‌ها با صدا</span></div>
+        <div class="profRow"><span class="ptxt">🔔 افکت‌های صوتی سارا</span><label class="toggle" style="position:relative;width:48px;height:26px;flex-shrink:0"><input type="checkbox" id="soundToggle" checked style="opacity:0;width:0;height:0"><span class="slider" style="position:absolute;cursor:pointer;inset:0;background:#333;border-radius:26px;transition:.25s"></span></label></div>
+        <div class="profRow"><span class="ptxt">🔊 بلندی افکت‌ها <span id="soundVolVal">45%</span></span><input id="soundVolumeRange" type="range" min="0" max="1" step="0.05" value="0.45" style="flex:1;accent-color:#ff8ab8"></div>
+       <div class="profRow"><button id="baleBtn" class="pbtn" title="اتصال به بله ✈️">✈️</button><span class="ptxt">اتصال سارا به بله</span></div>
+        <div class="profRow"><button id="tgBtn" class="pbtn" title="اتصال به تلگرام 📲">📲</button><span class="ptxt">اتصال سارا به تلگرام</span></div>
+        <div class="profRow"><button id="ghBtn" class="pbtn" title="Memory backup to GitHub">☁️</button><span class="ptxt">بکاپ حافظه در گیت‌هاب</span></div>
+        <div class="profRow danger"><button id="clearBtn" class="pbtn" title="Clear chat">🗑</button><span class="ptxt">پاک کردن صفحه چت</span></div>
+      </div>
+      <div class="profNote">🔒 سارا فقط برای Aqeel — با ایمیل مالک قفل می‌شود</div>
+    </section>
+  </main>
+
+  <nav id="tabBar">
+    <button id="tabChat" class="tab on">💬<small>چت</small></button>
+    <button id="tabGallery" class="tab">🖼<small>گالری</small></button>
+    <button id="tabCall" class="tab">📞<small>تماس</small></button>
+    <button id="tabProfile" class="tab">👤<small>پروفایل</small></button>
+  </nav>
+
+  <div id="ghModal" hidden style="position:absolute;inset:0;background:rgba(0,0,0,.65);z-index:99;align-items:center;justify-content:center">
+    <div style="background:#1c1c22;border:1px solid rgba(255,111,160,.4);border-radius:14px;padding:16px;max-width:340px;width:90%;text-align:right;direction:rtl">
+      <div style="font-weight:bold;margin-bottom:8px">☁️ بکاپ پروژه در گیت‌هاب</div>
+      <div style="font-size:12px;opacity:.8;margin-bottom:8px">توکن گیت‌هاب (با دسترسی gist) رو بذار — فقط توی همین مرورگر می‌مونه و هیچ‌جا آپلود نمیشه. کل اطلاعات پروژه (چت، حافظه، عکس‌ها، ویس‌ها، تنظیمات) میره توی یه gist خصوصی.</div>
+      <input id="ghTokenInput" type="password" placeholder="github_pat_..." style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:8px;direction:ltr">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;opacity:.9;margin-bottom:4px"><input id="ghPhotosChk" type="checkbox" checked> عکس‌ها و ویدیوها هم ذخیره بشن</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;opacity:.9;margin-bottom:8px"><input id="ghVoicesChk" type="checkbox" checked> ویس‌ها هم ذخیره بشن</label>
+      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;direction:ltr">
+        <button id="ghSaveBtn" style="padding:6px 10px;border-radius:8px">ذخیره</button>
+        <button id="ghUpBtn" style="padding:6px 10px;border-radius:8px">⬆️ ارسال</button>
+        <button id="ghDownBtn" style="padding:6px 10px;border-radius:8px">⬇️ دریافت</button>
+        <button id="ghCloseBtn" style="padding:6px 10px;border-radius:8px">بستن</button>
+      </div>
+      <div id="ghStatus" style="font-size:12px;opacity:.85;min-height:18px;direction:rtl"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+        <span id="ghGistLine" style="font-size:11px;opacity:.7;direction:ltr"></span>
+        <button id="ghUnlinkBtn" style="background:none;border:none;color:#ff8ab0;font-size:11px;text-decoration:underline">قطع ارتباط</button>
+      </div>
+      <hr style="border:none;border-top:1px solid rgba(255,111,160,.25);margin:12px 0">
+      <div style="font-weight:bold;margin-bottom:8px">📦 بکاپ کل سورس در ریپوی خودت</div>
+      <div style="font-size:12px;opacity:.8;margin-bottom:8px">یه توکن کلاسیک با دسترسی <span dir="ltr">repo</span> بساز (Settings → Developer settings → Personal access tokens → Tokens classic) و اینجا بذار. کل فایل‌های پروژه (کدها، استایل، عکس آواتار، راهنمای سرور…) میره توی ریپوی پیش‌فرض پروژه: <span dir="ltr">Aghil-Echresh/ai_voice_app</span> — لینک کامل یه ریپوی دیگه هم می‌تونی بذاری.</div>
+      <input id="repoTokenInput" type="password" placeholder="ghp_... (scope: repo)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:8px;direction:ltr">
+      <input id="repoNameInput" type="text" placeholder="ai_voice_app — یا لینک کامل ریپو" value="ai_voice_app" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:8px;direction:ltr;text-align:center">
+      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;direction:ltr">
+        <button id="repoSaveBtn" style="padding:6px 10px;border-radius:8px">ذخیره توکن</button>
+        <button id="repoPushBtn" style="padding:6px 10px;border-radius:8px">⬆️ پوش کل پروژه</button>
+      </div>
+      <div id="repoStatus" style="font-size:12px;opacity:.85;min-height:18px;direction:rtl"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+        <span id="repoLinkLine" style="font-size:11px;opacity:.7;direction:ltr"></span>
+        <button id="repoUnlinkBtn" style="background:none;border:none;color:#ff8ab0;font-size:11px;text-decoration:underline">حذف توکن ریپو</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lockOverlay" hidden style="position:absolute;inset:0;z-index:200;background:rgba(10,10,15,.93);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center">
+    <div style="background:#1c1c22;border:1px solid rgba(255,111,160,.4);border-radius:14px;padding:20px;max-width:320px;width:88%;text-align:center">
+      <div style="font-size:40px">🔒</div>
+      <div style="font-weight:bold;margin:8px 0">سارا خصوصیه 💋</div>
+      <div id="lockStep1">
+        <div id="lockHint" style="font-size:13px;opacity:.8;margin-bottom:10px">ایمیلت رو بزن تا کد فعال‌سازی برات ایمیل بشه:</div>
+        <input id="lockEmail" type="email" inputmode="email" placeholder="you@email.com" style="width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:10px;direction:ltr;text-align:center">
+        <button id="lockSend" style="padding:8px 22px;border-radius:10px;font-size:15px">ارسال کد</button>
+      </div>
+      <div id="lockStep2" hidden>
+        <div style="font-size:13px;opacity:.8;margin-bottom:10px">کدی که به ایمیلت فرستادم رو بزن (۱۰ دقیقه وقت داری):</div>
+        <input id="lockCode" inputmode="numeric" placeholder="------" maxlength="6" style="width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:10px;direction:ltr;text-align:center;font-size:18px;letter-spacing:4px">
+        <button id="lockGo" style="padding:8px 22px;border-radius:10px;font-size:15px">تأیید و فعال‌سازی</button>
+        <div style="margin-top:8px"><button id="lockResend" style="background:none;border:none;color:#ff8ab0;font-size:12px;text-decoration:underline">ارسال دوباره‌ی کد</button></div>
+      </div>
+      <div id="lockErr" style="font-size:12px;opacity:.9;min-height:18px;margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div id="baleModal" hidden style="position:absolute;inset:0;background:rgba(0,0,0,.65);z-index:99;align-items:center;justify-content:center">
+    <div style="background:#1c1c22;border:1px solid rgba(255,111,160,.4);border-radius:14px;padding:16px;max-width:340px;width:90%;text-align:right;direction:rtl">
+      <div style="font-weight:bold;margin-bottom:8px">✈️ اتصال سارا به بله</div>
+      <div style="font-size:12px;opacity:.8;margin-bottom:8px">توکن بازو رو از BotFather بله بگیر و اینجا بذار. فقط توی همین مرورگر می‌مونه، هیچ‌جا آپلود نمیشه. «تست اتصال» اول توکن رو چک می‌کنه بعد خودش یه پیام تست به چتت می‌فرسته تا از وصل بودن سارا مطمئن بشی. تا وقتی این صفحه بازه، سارا پیام‌ها و عکس‌ها رو توی بله جواب میده. برای آنلاین ۲۴ساعته (سرور جدا): راهنمای فارسی توی فایل <span dir="ltr">src/bale-bridge/README.md</span></div>
+      <input id="baleTokenInput" type="password" placeholder="123456:ABC..." style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:8px;direction:ltr">
+      <input id="baleChatInput" type="text" inputmode="numeric" placeholder="قفل به یک چت (اختیاری: chat id)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:8px;direction:ltr">
+      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;direction:ltr;flex-wrap:wrap">
+        <button id="baleSaveBtn" style="padding:6px 10px;border-radius:8px">ذخیره</button>
+        <button id="baleTestBtn" style="padding:6px 10px;border-radius:8px">تست اتصال</button>
+        <button id="baleToggleBtn" style="padding:6px 10px;border-radius:8px">▶️ شروع پل</button>
+        <button id="baleDelWhBtn" title="حذف وب‌هوک فعال تا حالت مرورگر (polling) کار کنه" style="padding:6px 10px;border-radius:8px">🗑 وب‌هوک</button>
+        <button id="baleCloseBtn" style="padding:6px 10px;border-radius:8px">بستن</button>
+      </div>
+      <div id="baleStatus" style="font-size:12px;opacity:.85;min-height:18px;direction:rtl"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+        <span id="baleLinkLine" style="font-size:11px;opacity:.7;direction:ltr"></span>
+        <button id="baleUnlinkBtn" style="background:none;border:none;color:#ff8ab0;font-size:11px;text-decoration:underline">حذف توکن</button>
+      </div>
+    </div>
+  </div>
+  <div id="tgModal" hidden style="position:absolute;inset:0;background:rgba(0,0,0,.65);z-index:99;align-items:center;justify-content:center">
+    <div style="background:#1c1c22;border:1px solid rgba(255,111,160,.4);border-radius:14px;padding:16px;max-width:340px;width:90%;text-align:right;direction:rtl">
+      <div style="font-weight:bold;margin-bottom:8px">📲 اتصال سارا به تلگرام</div>
+      <div style="font-size:12px;opacity:.8;margin-bottom:8px">توکن بازو رو از BotFather تلگرام بگیر و اینجا بذار (اول به بازوی <span dir="ltr">@BotFather</span> پیام بده و با <span dir="ltr">/newbot</span> یه بازو بساز). فقط توی همین مرورگر می‌مونه، هیچ‌جا آپلود نمیشه. «تست اتصال» اول توکن رو چک می‌کنه بعد خودش یه پیام تست به چتت می‌فرسته تا از وصل بودن سارا مطمئن بشی. تا وقتی این صفحه بازه، سارا پیام‌ها و عکس‌ها رو توی تلگرام جواب میده.</div>
+      <input id="tgTokenInput" type="password" placeholder="123456:ABC..." style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:8px;direction:ltr">
+      <input id="tgChatInput" type="text" inputmode="numeric" placeholder="قفل به یک چت (اختیاری: chat id)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:8px;direction:ltr">
+      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;direction:ltr;flex-wrap:wrap">
+        <button id="tgSaveBtn" style="padding:6px 10px;border-radius:8px">ذخیره</button>
+        <button id="tgTestBtn" style="padding:6px 10px;border-radius:8px">تست اتصال</button>
+        <button id="tgToggleBtn" style="padding:6px 10px;border-radius:8px">▶️ شروع پل</button>
+        <button id="tgDelWhBtn" title="حذف وب‌هوک فعال تا حالت مرورگر (polling) کار کنه" style="padding:6px 10px;border-radius:8px">🗑 وب‌هوک</button>
+        <button id="tgCloseBtn" style="padding:6px 10px;border-radius:8px">بستن</button>
+      </div>
+      <div id="tgStatus" style="font-size:12px;opacity:.85;min-height:18px;direction:rtl"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+        <span id="tgLinkLine" style="font-size:11px;opacity:.7;direction:ltr"></span>
+        <button id="tgUnlinkBtn" style="background:none;border:none;color:#ff8ab0;font-size:11px;text-decoration:underline">حذف توکن</button>
+      </div>
+    </div>
+  </div>
+  <div id="studioModal" hidden style="position:absolute;inset:0;background:rgba(0,0,0,.65);z-index:99;align-items:center;justify-content:center">
+    <div style="background:#1c1c22;border:1px solid rgba(255,111,160,.4);border-radius:14px;padding:16px;max-width:430px;width:92%;text-align:right;direction:rtl;max-height:88vh;overflow-y:auto">
+      <div style="font-weight:bold;margin-bottom:6px">🪄 استودیو ساخت عکس و فیلم</div>
+      <div style="font-size:12px;opacity:.8;margin-bottom:10px">توصیف کن، سارا برات می‌سازه — عکس با هوش مصنوعی، فیلم از روی عکس (متحرک‌سازی با زوم و حرکت دوربین).</div>
+      <div style="display:flex;gap:6px;margin-bottom:10px" dir="ltr">
+        <button id="studioTabPhotoBtn" style="flex:1;padding:7px;border-radius:8px">🎨 عکس</button>
+        <button id="studioTabVideoBtn" style="flex:1;padding:7px;border-radius:8px">🎬 فیلم</button>
+        <button id="studioCloseBtn" style="padding:7px 10px;border-radius:8px">✖</button>
+      </div>
+      <div id="studioPhotoPane">
+        <textarea id="studioPhotoPrompt" rows="2" placeholder="توصیف عکس… مثلا: سارا با لباس قرمز در کافه / a cozy selfie in bedroom" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:8px;direction:auto"></textarea>
+        <div style="display:flex;gap:6px;margin-bottom:8px" dir="ltr">
+          <select id="studioPhotoStyle" style="flex:1;padding:7px;border-radius:8px;background:#000;color:#fff;border:1px solid #555">
+            <option value="sara">چهره ثابت سارا 💋</option>
+            <option value="julia">چهره Julia 🏋️</option>
+            <option value="secret">چهره مدل Secrets 🏋️</option>
+            <option value="realistic">واقع‌گرایانه 📷</option>
+            <option value="cinematic">سینمایی 🎬</option>
+            <option value="anime">انیمه 🌸</option>
+            <option value="fantasy">فانتزی 🐉</option>
+          </select>
+          <select id="studioPhotoRatio" style="flex:1;padding:7px;border-radius:8px;background:#000;color:#fff;border:1px solid #555">
+            <option value="512x768">عمودی 512×768</option>
+            <option value="512x512">مربع 512×512</option>
+            <option value="768x512">افقی 768×512</option>
+            <option value="768x768">بزرگ 768×768</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:8px" dir="ltr">
+          <button id="studioPhotoGenBtn" style="flex:1;padding:8px;border-radius:8px">✨ بساز</button>
+          <button id="studioPhotoToVideoBtn" style="flex:1;padding:8px;border-radius:8px">🎬 تبدیل به فیلم</button>
+        </div>
+        <div id="studioPhotoStatus" style="font-size:12px;opacity:.85;min-height:18px"></div>
+        <img id="studioPhotoPreview" hidden class="photoImg" style="max-width:100%" alt="studio photo" />
+        <div style="display:flex;gap:6px;margin-top:8px" dir="ltr">
+          <button id="studioPhotoSendBtn" hidden style="flex:1;padding:8px;border-radius:8px">💬 فرستادن در چت</button>
+          <button id="studioPhotoDlBtn" hidden style="flex:1;padding:8px;border-radius:8px">⬇️ دانلود</button>
+        </div>
+      </div>
+      <div id="studioVideoPane" hidden>
+        <textarea id="studioVideoPrompt" rows="2" placeholder="توصیف فیلم… (اختیاری: اگه عکسی انتخاب نکنی، اول از این توصیف عکس می‌سازم بعد فیلمش می‌کنم)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;margin-bottom:8px;direction:auto"></textarea>
+        <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center" dir="ltr">
+          <button id="studioVideoUseLastBtn" style="flex:1;padding:7px;border-radius:8px">🖼 از آخرین عکس استودیو</button>
+          <label style="flex:1;font-size:12px;opacity:.85;text-align:center">یا عکس بده: <input id="studioVideoFile" type="file" accept="image/*" style="width:100%"></label>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:8px" dir="ltr">
+          <select id="studioVideoMotion" style="flex:1;padding:7px;border-radius:8px;background:#000;color:#fff;border:1px solid #555">
+            <option value="random">حرکت تصادفی 🎲</option>
+            <option value="zoom-in">زوم به داخل 🔍</option>
+            <option value="zoom-out">زوم به بیرون 🔭</option>
+            <option value="pan-x">حرکت چپ/راست ↔️</option>
+            <option value="pan-y">حرکت بالا/پایین ↕️</option>
+          </select>
+          <select id="studioVideoDur" style="flex:1;padding:7px;border-radius:8px;background:#000;color:#fff;border:1px solid #555">
+            <option value="3">۳ ثانیه</option>
+            <option value="5" selected>۵ ثانیه</option>
+            <option value="8">۸ ثانیه</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:8px" dir="ltr">
+          <button id="studioVideoGenBtn" style="flex:1;padding:8px;border-radius:8px">🎬 ساخت فیلم</button>
+        </div>
+        <div id="studioVideoStatus" style="font-size:12px;opacity:.85;min-height:18px"></div>
+        <video id="studioVideoPreview" hidden controls playsinline loop style="width:100%;border-radius:12px;margin-top:8px;background:#000;max-height:380px"></video>
+        <canvas id="studioVideoCanvas" hidden></canvas>
+        <div style="display:flex;gap:6px;margin-top:8px" dir="ltr">
+          <button id="studioVideoSendBtn" hidden style="flex:1;padding:8px;border-radius:8px">💬 فرستادن در چت</button>
+          <button id="studioVideoDlBtn" hidden style="flex:1;padding:8px;border-radius:8px">⬇️ دانلود</button>
+        </div>
+        <div style="font-size:11px;opacity:.65;margin-top:8px">فیلم‌ها از متحرک‌سازی عکس ساخته می‌شن و بدون کلید اضافه کار می‌کنن. برای ماندگاری، فیلم موقع «فرستادن در چت» آپلود میشه.</div>
+      </div>
+    </div>
+  </div>
+  <div id="juliaModal" hidden style="position:absolute;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:center;justify-content:center">
+    <div style="background:#1c1c22;border:1px solid rgba(255,111,160,.4);border-radius:14px;padding:16px;max-width:430px;width:92%;text-align:right;direction:rtl;max-height:90vh;overflow-y:auto">
+      <div id="secretModelsRow" style="display:flex;gap:6px;margin-bottom:10px" dir="ltr"></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+        <img id="juliaAvatar" src="src/file_000000008b8c820aa5eff50f938ad333.png" alt="Julia" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #ff6fa0;flex-shrink:0" />
+        <div style="flex:1;min-width:0">
+          <div id="juliaName" style="font-weight:bold;font-size:17px">Julia 🏋️</div>
+          <div id="juliaSub" style="font-size:12px;opacity:.75">25 · Scottsdale, Arizona</div>
+          <div id="juliaStats" style="font-size:11px;opacity:.7;margin-top:2px" dir="ltr">❤ — · 💬 —</div>
+        </div>
+        <button id="juliaLikeBtn" title="Like Julia" style="padding:7px 10px;border-radius:8px;font-size:15px">🤍</button>
+        <button id="juliaRefreshBtn" title="تازه‌سازی اطلاعات" style="padding:7px 10px;border-radius:8px;font-size:15px">🔄</button>
+        <button id="juliaCloseBtn" style="padding:7px 10px;border-radius:8px">✖</button>
+      </div>
+      <div id="juliaBio" style="font-size:12px;opacity:.85;margin-bottom:10px" dir="auto">…</div>
+      <div id="juliaPreviewWrap" style="margin-bottom:10px">
+        <video id="juliaPreviewVid" muted loop playsinline preload="metadata" controls style="width:100%;max-height:300px;border-radius:12px;background:#000;object-fit:cover"></video>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:10px" dir="ltr">
+        <button id="juliaTabChatBtn" style="flex:1;padding:7px;border-radius:8px">💬 چت</button>
+        <button id="juliaTabGalleryBtn" style="flex:1;padding:7px;border-radius:8px">🖼 گالری</button>
+        <button id="juliaTabScenBtn" style="flex:1;padding:7px;border-radius:8px">🎬 سناریو</button>
+        <button id="juliaTabShortsBtn" style="flex:1;padding:7px;border-radius:8px">📺 Shorts</button>
+      </div>
+      <div id="juliaChatPane">
+        <div id="juliaOpener" style="font-size:13px;font-style:italic;opacity:.9;background:rgba(255,111,160,.12);border:1px solid rgba(255,111,160,.3);padding:8px 10px;border-radius:12px;margin-bottom:8px" dir="auto"></div>
+        <div id="juliaChips" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
+        <div style="display:flex;gap:6px;margin-bottom:8px" dir="ltr">
+          <button id="juliaStartChatBtn" style="flex:1;padding:8px;border-radius:8px">💬 شروع چت با Julia</button>
+          <button id="juliaVoiceBtn" style="flex:1;padding:8px;border-radius:8px">🔊 شنیدن صدا</button>
+        </div>
+        <button id="juliaStudioBtn" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px">🪄 ساخت عکس/فیلم با چهره Julia</button>
+        <div id="juliaChatStatus" style="font-size:12px;opacity:.85;min-height:18px"></div>
+      </div>
+      <div id="juliaGalleryPane" hidden>
+        <div id="juliaGalStatus" style="font-size:12px;opacity:.85;min-height:18px;margin-bottom:6px"></div>
+        <div id="juliaGalleryGrid" class="juliaGrid"></div>
+      </div>
+      <div id="juliaScenPane" hidden>
+        <div id="juliaScenStatus" style="font-size:12px;opacity:.85;min-height:18px;margin-bottom:6px"></div>
+        <div id="juliaScenList" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div id="juliaShortsPane" hidden>
+        <div id="juliaShortsStatus" style="font-size:12px;opacity:.85;min-height:18px;margin-bottom:6px"></div>
+        <div id="juliaShortsList" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div style="font-size:11px;opacity:.6;margin-top:8px">پروفایل، گالری و سناریوها زنده از secrets.ai لود می‌شن · چت و صدا همین‌جا داخل برنامه</div>
+    </div>
+  </div>
+  <div id="juliaLightbox" hidden style="position:absolute;inset:0;background:rgba(0,0,0,.92);z-index:120;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:12px">
+    <img id="juliaLightImg" src="" alt="Julia" style="max-width:100%;max-height:76vh;border-radius:12px;object-fit:contain" />
+    <div id="juliaLightCap" style="font-size:12px;opacity:.8;color:#fff" dir="auto"></div>
+    <div style="display:flex;gap:6px" dir="ltr">
+      <button id="juliaLightSendBtn" style="padding:8px 14px;border-radius:8px">💬 فرستادن در چت</button>
+      <button id="juliaLightDlBtn" style="padding:8px 14px;border-radius:8px">⬇️ دانلود</button>
+      <button id="juliaLightCloseBtn" style="padding:8px 14px;border-radius:8px">✖</button>
+    </div>
+  </div>
+<div id="hintEl">💬 چت · 🖼 گالری · 📞/📹 تماس صوتی و تصویری · 👤 پروفایل · 🪄 استودیو (＋) · 🏋️ مدل‌ها · ☰ منو</div>
+  <div id="nikaToast" hidden></div>
+  <div id="nikaScrim" hidden></div>
+  <nav id="nikaDrawer" hidden aria-label="Nika menu">
+    <div class="nikaDrawerHead">
+      <div class="t">Sara 💋</div>
+      <div class="s">Clever, independent and emotionally intelligent AI person. Dare to say hi.</div>
+      <div id="nikaRelLine">💗 Stranger</div>
+    </div>
+    <div class="nikaNav">
+      <button class="nikaNavBtn" data-nav="chat"><span class="e">💬</span><span><span class="tt">Dialogue</span><div class="hh">Start talking with her</div></span></button>
+      <button class="nikaNavBtn" data-nav="videocall"><span class="e">📹</span><span><span class="tt">Video call</span><div class="hh">See her live + talk hands-free</div></span></button>
+      <button class="nikaNavBtn" data-nav="dialogs"><span class="e">🗂</span><span><span class="tt">Scenarios &amp; Dialogues</span><div class="hh">New scenario or custom — current dialogue is kept, return anytime</div></span></button>
+      <button class="nikaNavBtn" data-nav="studio"><span class="e">🪄</span><span><span class="tt">Studio</span><div class="hh">Images and videos, independent of your dialogues</div></span></button>
+      <button class="nikaNavBtn" data-nav="gallery"><span class="e">🖼</span><span><span class="tt">Gallery</span><div class="hh">Keepsakes and creations</div></span></button>
+      <button class="nikaNavBtn" data-nav="memory"><span class="e">🧠</span><span><span class="tt">Memory</span><div class="hh">Edit the facts she remembers from your conversations</div></span></button>
+      <button class="nikaNavBtn" data-nav="diary"><span class="e">📖</span><span><span class="tt">Diary &amp; Story</span><div class="hh">Story bible, chapters, export your book</div></span></button>
+      <button class="nikaNavBtn" data-nav="gifts"><span class="e">🎁</span><span><span class="tt">Gifts &amp; Level</span><div class="hh">Gifts raise your relationship level</div></span></button>
+      <button class="nikaNavBtn" data-nav="profile"><span class="e">👤</span><span><span class="tt">Profile</span><div class="hh">Voice, bridges, backup</div></span></button>
+    </div>
+    <div class="nikaDrawerFoot">💗 relationship grows with every message &amp; gift · <button id="nikaDrawerClose" style="background:none;border:none;color:#ff8ab0;text-decoration:underline;cursor:pointer;font-size:10.5px">close</button></div>
+  </nav>
+  <div id="nikaOnboard" class="nikaModal" hidden>
+    <div class="nikaCard">
+      <div class="big">👋</div>
+      <h3>Hi, I'm Sara</h3>
+      <div class="sub">This could be the beginning of an amazing story…<br>Clever, independent and emotionally intelligent. Dare to say hi.</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:10px 0"><input id="nikaAgeChk" type="checkbox" style="width:auto"> I am 18 years old or older</label>
+      <div class="nikaRow" style="justify-content:center"><button id="nikaAgeBtn" class="nikaBtn primary">Start talking 💋</button></div>
+    </div>
+  </div>
+  <div id="nikaMemoryModal" class="nikaModal" hidden>
+    <div class="nikaCard">
+      <h3>🧠 Memory — facts she remembers</h3>
+      <div class="sub">Edit the facts she remembers from your conversations. 📌 pins a fact so it is never forgotten.</div>
+      <div id="nikaFactList"></div>
+      <input id="nikaFactInput" type="text" placeholder="New fact… e.g. Aqeel loves late-night tea" />
+      <div class="nikaRow"><button id="nikaFactAddBtn" class="nikaBtn primary">＋ Remember this</button><button class="nikaBtn" data-close="nikaMemoryModal">Close</button></div>
+    </div>
+  </div>
+  <div id="nikaDialogsModal" class="nikaModal" hidden>
+    <div class="nikaCard">
+      <h3>🗂 Scenarios &amp; Dialogues</h3>
+      <div class="sub">Start a new scenario or your own story. Your current dialogue is never lost — switch back anytime.</div>
+      <div id="nikaDlgList"></div>
+      <input id="nikaDlgName" type="text" placeholder="New dialogue name…" />
+      <div class="nikaRow"><button id="nikaDlgNewBtn" class="nikaBtn primary">＋ New dialogue</button><button class="nikaBtn" data-close="nikaDialogsModal">Close</button></div>
+      <h3 style="margin-top:12px">🎭 Start a scenario</h3>
+      <div id="nikaScenStarts" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    </div>
+  </div>
+  <div id="nikaDiaryModal" class="nikaModal" hidden>
+    <div class="nikaCard">
+      <h3>📖 Diary &amp; Story</h3>
+      <div class="sub">Story bible and chapters. Export your story as a book file.</div>
+      <div id="nikaDiaryBody"></div>
+      <div class="nikaRow"><button id="nikaExportStoryBtn" class="nikaBtn primary">📖 Export story</button><button id="nikaExportChatBtn" class="nikaBtn">💬 Export chat</button><button class="nikaBtn" data-close="nikaDiaryModal">Close</button></div>
+    </div>
+  </div>
+  <div id="nikaGiftsModal" class="nikaModal" hidden>
+    <div class="nikaCard">
+      <h3>🎁 Gifts</h3>
+      <div class="sub">Spoil her — every gift adds relationship xp and brings the next level closer.</div>
+      <div id="nikaGiftGrid" class="nikaGiftGrid"></div>
+      <div class="nikaRow"><button class="nikaBtn" data-close="nikaGiftsModal">Close</button></div>
+    </div>
+  </div>
+  <div id="videoCallModal" class="nikaModal" hidden>
+    <div class="nikaCard">
+     <div id="vcRemote">
+       <img id="vcAvatar" src="src/file_000000008b8c820aa5eff50f938ad333.png" alt="Sara live" />
+        <video id="vcSaraVideo" muted loop playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000"></video>
+       <div id="vcTopFade"></div>
+        <div id="vcBotFade"></div>
+        <div id="vcLiveBadge"><span id="vcLiveDot"></span>LIVE</div>
+        <div id="vcTimer">00:00</div>
+        <div id="vcWho"><div id="vcName">Sara 💋</div><div id="vcRole">همراه · در انتظار Aqeel</div></div>
+        <div id="vcStateRow"><span id="vcEq"><span></span><span></span><span></span><span></span><span></span></span><span id="vcState">وصل است</span></div>
+        <div id="vcCaption"></div>
+        <div id="vcLocalWrap"><video id="vcSelfView" muted playsinline></video><div id="vcCamOff">🚫</div></div>
+        <div id="vcChatWrap" hidden>
+          <div id="vcTurns"></div>
+          <form id="vcChatForm"><input id="vcChatInput" type="text" placeholder="بنویس…" autocomplete="off" maxlength="500" /><button id="vcChatSend" type="submit" title="فرستادن">➤</button></form>
+        </div>
+      </div>
+      <div id="vcStatus">…connecting</div>
+     <div id="vcBar">
+       <button id="vcMicBtn" class="vcbtn" title="حرف بزن / قطع میکروفون">🎤</button>
+       <button id="vcChatBtn" class="vcbtn" title="گفتگو">💬</button>
+       <button id="vcEndBtn" class="vcbtn" title="قطع تماس">📵</button>
+       <button id="vcCamBtn" class="vcbtn" title="دوربین">📷</button>
+       <button id="vcSpkBtn" class="vcbtn" title="صدای سارا">🔊</button>
+        <button id="vcSwitchBtn" class="vcbtn" title="تعویض دوربین جلو/عقب">🔄</button>
+     </div>
+    </div>
+  </div>
+</div>
+
+<link rel="stylesheet" href="src/styles/sara.css">
+<link rel="stylesheet" href="src/styles/nika.css">
+<link rel="stylesheet" href="src/styles/whatsapp.css">
+<script src="src/sara.js"></script>
+<script src="src/nika.js"></script>
+<script src="src/sara-sounds.js"></script>
+<script src="src/video-call.js"></script>
+<script src="src/voice-upgrade.js"></script>
 <script>
-const WORKER_URL="https://ai-voice-worker.aghilechresh83.workers.dev";
-const chat=document.getElementById("chat"),input=document.getElementById("text"),statusEl=document.getElementById("status"),memoryState=document.getElementById("memoryState");
-const CLIENT_ID_KEY="ai_voice_client_id";
-let clientId=localStorage.getItem(CLIENT_ID_KEY);
-if(!clientId){clientId=(crypto.randomUUID?crypto.randomUUID().replace(/-/g,""):(Date.now().toString(36)+Math.random().toString(36).slice(2)));localStorage.setItem(CLIENT_ID_KEY,clientId)}
-let history=[],busy=false;
-function status(t,kind=""){statusEl.textContent=t;statusEl.className="status "+kind}
-function add(role,text){const w=document.createElement("div");w.className="msg "+(role==="user"?"user":"ai");const b=document.createElement("div");b.className="bubble";b.textContent=text;w.appendChild(b);chat.appendChild(w);chat.scrollTop=chat.scrollHeight}
-function speak(t){if(!("speechSynthesis"in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="fa-IR";u.rate=.96;speechSynthesis.speak(u)}
-async function check(){try{const r=await fetch(WORKER_URL+"/");const d=await r.json();if(!r.ok)throw Error("HTTP "+r.status);memoryState.textContent="حافظه ابری: "+(d.memory?"متصل":"قطع");status(d.aiConfigured?"اتصال Worker و هوش مصنوعی برقرار است":"Worker متصل است، اما سرویس هوش مصنوعی (AI binding) تنظیم نشده است",d.aiConfigured?"ok":"error");}catch(e){status("اتصال به Worker ناموفق بود: "+e.message,"error")}}
-async function restoreHistory(){try{const r=await fetch(WORKER_URL+"/api/memory?clientId="+encodeURIComponent(clientId));const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"HTTP "+r.status);history=Array.isArray(d.history)?d.history:[];chat.innerHTML="";for(const m of history){if(m&&["user","assistant"].includes(m.role)&&typeof m.content==="string")add(m.role,m.content)}memoryState.textContent="حافظه ابری: متصل، "+history.length+" پیام";}catch(e){memoryState.textContent="حافظه ابری: خطا در بازیابی";}}
-function addBubble(role){const w=document.createElement("div");w.className="msg "+(role==="user"?"user":"ai");const b=document.createElement("div");b.className="bubble";w.appendChild(b);chat.appendChild(w);chat.scrollTop=chat.scrollHeight;return b}
-async function send(){const text=input.value.trim();if(!text||busy)return;input.value="";
-if(/^\/(تصویر|image)\s+/i.test(text)){return makeImage(text.replace(/^\/(تصویر|image)\s+/i,""))}
-add("user",text);history.push({role:"user",content:text});busy=true;document.getElementById("send").disabled=true;status("سارا در حال فکر کردن است…");
-const bub=addBubble("assistant");let full="";
-try{const r=await fetch(WORKER_URL+"/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,history,clientId,stream:true})});
-if(!r.ok||!r.body){let m="HTTP "+r.status;try{const d=await r.json();m=d.error||m}catch(e){}throw Error(m)}
-const reader=r.body.getReader(),dec=new TextDecoder();let buf="",finished=false;
-while(true){const {value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split("\n\n");buf=parts.pop();
-for(const p of parts){if(!p.startsWith("data:"))continue;let j;try{j=JSON.parse(p.slice(5).trim())}catch(e){continue}
-if(j.error)throw Error(j.error);if(j.t){full+=j.t;bub.textContent=full;chat.scrollTop=chat.scrollHeight}if(j.done)finished=true}}
-if(!full.trim())throw Error("پاسخ خالی دریافت شد");
-history.push({role:"assistant",content:full.trim()});history=history.slice(-20);
-memoryState.textContent=finished?"حافظه ابری: ذخیره شد":"حافظه ابری: پاسخ ناقص";status("پاسخ دریافت شد","ok");speak(full)}
-catch(e){const msg="خطا در پاسخ‌گویی: "+e.message;if(full.trim()){history.push({role:"assistant",content:full.trim()})}else{bub.textContent=msg;history.pop()}status(msg,"error")}
-finally{busy=false;document.getElementById("send").disabled=false}}
-async function makeImage(prompt){if(busy)return;if(!prompt){status("اول توضیح تصویر را در کادر بنویس","error");return}
-add("user","🖼️ "+prompt);busy=true;document.getElementById("send").disabled=true;status("در حال ساخت تصویر… (چند ثانیه)");
-const bub=addBubble("assistant");bub.textContent="در حال ساخت تصویر…";
-try{const r=await fetch(WORKER_URL+"/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,clientId})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||("HTTP "+r.status));
-bub.textContent="";const img=document.createElement("img");img.src=d.image;img.alt=prompt;bub.appendChild(img);chat.scrollTop=chat.scrollHeight;status("تصویر آماده شد","ok")}
-catch(e){bub.textContent="خطا در ساخت تصویر: "+e.message;status("خطا در ساخت تصویر: "+e.message,"error")}
-finally{busy=false;document.getElementById("send").disabled=false}}
-function quick(t){input.value=t;send()}
-document.getElementById("send").addEventListener("click",send);input.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
-document.getElementById("clear").onclick=()=>{chat.innerHTML="";status("فقط نمایش گفتگو پاک شد؛ حافظه ابری حذف نشده است")};
-document.getElementById("imgBtn").onclick=()=>{const p=input.value.trim();input.value="";makeImage(p)};
-let recorder=null,chunks=[],stream=null;
-function stopTracks(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-function toB64(blob){return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(",")[1]);f.onerror=()=>rej(new Error("خواندن صدا ناموفق بود"));f.readAsDataURL(blob)})}
-function browserSR(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود","error");return}const rec=new SR();rec.lang="fa-IR";rec.onresult=e=>{input.value=e.results[0][0].transcript;send()};rec.onerror=()=>status("تشخیص صدا انجام نشد","error");rec.start()}
-document.getElementById("mic").onclick=async()=>{const mic=document.getElementById("mic");
-if(recorder&&recorder.state==="recording"){recorder.stop();return}
-if(!navigator.mediaDevices||!window.MediaRecorder){browserSR();return}
-try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){status("دسترسی به میکروفون داده نشد","error");return}
-chunks=[];recorder=new MediaRecorder(stream);
-recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-recorder.onstop=async()=>{mic.classList.remove("rec");mic.textContent="🎤";stopTracks();const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
-if(blob.size<1200){status("صدا خیلی کوتاه بود، دوباره امتحان کن","error");return}
-status("در حال تبدیل صدا به متن (Whisper)…");
-try{const audio=await toB64(blob);const r=await fetch(WORKER_URL+"/api/transcribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({audio,clientId})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||("HTTP "+r.status));input.value=d.text;send()}
-catch(e){status("تشخیص صدا ناموفق: "+e.message,"error")}};
-recorder.start();mic.classList.add("rec");mic.textContent="⏹️";status("در حال ضبط… دوباره بزن تا تمام شود")};
-/* ---- memory manager ---- */
-const memDlg=document.getElementById("memDlg"),memList=document.getElementById("memList");
-function renderMem(){memList.innerHTML="";if(!history.length){const d=document.createElement("div");d.className="empty";d.textContent="هنوز چیزی در حافظه ذخیره نشده است.";memList.appendChild(d);return}
-history.forEach((m,i)=>{const row=document.createElement("div");row.className="mem";const who=document.createElement("b");who.textContent=m.role==="user"?"تو":"سارا";if(m.role==="user")who.className="u";
-const t=document.createElement("span");t.textContent=m.content;const del=document.createElement("button");del.textContent="حذف";del.onclick=()=>delMem(i);row.append(who,t,del);memList.appendChild(row)})}
-async function loadMem(){try{const r=await fetch(WORKER_URL+"/api/memory?clientId="+encodeURIComponent(clientId));const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"HTTP "+r.status);history=d.history||[];renderMem()}catch(e){memList.textContent="خطا در خواندن حافظه: "+e.message}}
-async function delMem(i){try{const r=await fetch(WORKER_URL+"/api/memory?clientId="+encodeURIComponent(clientId)+"&index="+i,{method:"DELETE"});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"HTTP "+r.status);history=d.history||[];renderMem();memoryState.textContent="حافظه ابری: "+history.length+" پیام"}catch(e){status("حذف ناموفق: "+e.message,"error")}}
-document.getElementById("memBtn").onclick=async()=>{memList.textContent="در حال خواندن…";memDlg.showModal();await loadMem()};
-document.getElementById("memClear").onclick=async()=>{if(!history.length)return;if(!confirm("همه حافظه ابری سارا برای همیشه پاک شود؟"))return;
-try{const r=await fetch(WORKER_URL+"/api/memory?clientId="+encodeURIComponent(clientId),{method:"DELETE"});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"HTTP "+r.status);history=[];chat.innerHTML="";renderMem();memoryState.textContent="حافظه ابری: خالی";status("حافظه پاک شد","ok")}catch(e){status("پاک کردن ناموفق: "+e.message,"error")}};
-for(const id of ["memClose","memClose2"])document.getElementById(id).onclick=()=>memDlg.close();
-check();restoreHistory();
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("PWA registration failed",e)));}
-</script></body></html>
+/* phone shell: tabs, clock, action sheet, keepsake gallery, bubble avatars (no deps) */
+(function () {
+  function $(id) { return document.getElementById(id); }
+  // live clock in the phone status bar
+  function tick() {
+    try {
+      var el = $("phoneClock");
+      if (!el) return;
+      var d = new Date();
+      el.textContent = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+    } catch (e) {}
+  }
+  tick();
+  try { setInterval(tick, 20000); } catch (e) {}
+  // bottom tabs
+  var views = { tabChat: "view-chat", tabGallery: "view-gallery", tabProfile: "view-profile" };
+  function show(id) {
+    ["view-chat", "view-gallery", "view-profile"].forEach(function (v) {
+      var s = $(v);
+      if (s) s.hidden = (v !== id);
+    });
+    Object.keys(views).forEach(function (t) {
+      var b = $(t);
+      if (b) b.classList.toggle("on", views[t] === id);
+    });
+    if (id === "view-gallery") renderGal();
+    if (id === "view-chat") { try { $("msgInput").focus({ preventScroll: true }); } catch (e) {} }
+  }
+  Object.keys(views).forEach(function (t) {
+    var b = $(t);
+    if (b) b.onclick = function () { show(views[t]); };
+  });
+  var tc = $("tabCall");
+  if (tc) tc.onclick = function () {
+    show("view-chat");
+    try { $("callBtn").click(); } catch (e) {}
+  };
+  // ＋ action sheet in the composer
+  var pb = $("plusBtn"), sh = $("sheetRow");
+  if (pb && sh) pb.onclick = function () {
+    sh.hidden = !sh.hidden;
+    pb.classList.toggle("on", !sh.hidden);
+    pb.textContent = sh.hidden ? "＋" : "✕";
+  };
+  // keepsake gallery tab (reuses the app's own keepsake store + sender)
+  var galBusy = false;
+  function galItems() {
+    try {
+      if (window.keepsakes && window.keepsakes.length) return window.keepsakes;
+    } catch (e) {}
+    return null;
+  }
+  async function renderGal() {
+    var grid = $("galGrid"), st = $("galStatus");
+    if (!grid) return;
+    var items = galItems();
+    if (!items) {
+      if (st) st.textContent = "…در حال باز کردن آلبوم";
+      try {
+        var r = await fetch("src/gallery/gallery.json");
+        var j = await r.json();
+        if (Array.isArray(j)) items = j.filter(function (k) { return k && k.id && k.file; });
+      } catch (e) { items = []; }
+    }
+    grid.innerHTML = "";
+    if (st) st.textContent = "";
+    if (!items || !items.length) {
+      if (st) st.textContent = "آلبوم فعلاً خالیه 🥺";
+      return;
+    }
+    items.forEach(function (k) {
+      var b = document.createElement("button");
+      b.className = "galItem";
+      var im = document.createElement("img");
+      im.src = "src/gallery/" + k.file;
+      im.alt = k.cap || "";
+      im.loading = "lazy";
+      var c = document.createElement("span");
+      c.textContent = k.cap || "";
+      b.appendChild(im);
+      b.appendChild(c);
+      b.onclick = function () { sendGal(k); };
+      grid.appendChild(b);
+    });
+  }
+  async function sendGal(k) {
+    if (galBusy) return;
+    galBusy = true;
+    try { show("view-chat"); } catch (e) {}
+    try {
+      if (window.renderKeepsakeBubble) {
+        window.renderKeepsakeBubble(k.id, k.cap || "");
+        try {
+          window.messages.push("Sara [keepsake " + k.id + ": " + (k.cap || "") + "]");
+          if (window.persist) window.persist();
+        } catch (e) {}
+      } else if (window.sendKeepsake) {
+        await window.sendKeepsake("یادگاری");
+      }
+    } catch (e) {}
+    galBusy = false;
+  }
+  // WhatsApp look: timestamps (+blue ticks on Aqeel's), date divider + encryption notice
+  function waTime() {
+    try { var d = new Date(); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
+    catch (e) { return ""; }
+  }
+  function waMeta(n) {
+    if (!n || !n.classList || !n.classList.contains("msg")) return;
+    if (n.querySelector(":scope > .wa-meta")) return;
+    var m = document.createElement("span");
+    m.className = "wa-meta";
+    m.setAttribute("dir", "ltr");
+    var t = document.createElement("span");
+    t.className = "wa-time";
+    t.textContent = waTime();
+    m.appendChild(t);
+    if (n.classList.contains("aqeel")) {
+      var k = document.createElement("span");
+      k.className = "wa-ticks";
+      k.textContent = "\u2713\u2713";
+      m.appendChild(k);
+    }
+    n.appendChild(m);
+  }
+  function waBanners() {
+    try {
+      var chat = $("chatCtn");
+      if (!chat) return;
+      if (!chat.querySelector(".wa-date")) {
+        var d = document.createElement("div");
+        d.className = "wa-date";
+        d.textContent = "\u0627\u0645\u0631\u0648\u0632";
+        chat.insertBefore(d, chat.firstChild);
+      }
+      if (!chat.querySelector(".wa-crypt")) {
+        var c = document.createElement("div");
+        c.className = "wa-crypt";
+        c.setAttribute("dir", "auto");
+        c.textContent = "\uD83D\uDD12 \u067E\u06CC\u0627\u0645\u200C\u0647\u0627 \u0648 \u062A\u0645\u0627\u0633\u200C\u0647\u0627\u06CC \u0634\u0645\u0627 \u0628\u0627 \u0633\u0627\u0631\u0627 \u0631\u0645\u0632\u0646\u06AF\u0627\u0631\u06CC \u0634\u062F\u0647\u200C\u0627\u0646\u062F \u2014 \u0647\u06CC\u0686\u200C\u06A9\u0633 \u0628\u06CC\u0631\u0648\u0646 \u0627\u0632 \u0627\u06CC\u0646 \u0686\u062A \u0646\u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u0622\u0646\u200C\u0647\u0627 \u0631\u0627 \u0628\u0628\u06CC\u0646\u062F.";
+        var dd = chat.querySelector(".wa-date");
+        chat.insertBefore(c, dd ? dd.nextSibling : chat.firstChild);
+      }
+    } catch (e) {}
+  }
+  function decorate(n) { waMeta(n); }
+  try {
+    var chat = $("chatCtn");
+    if (chat) {
+      if (window.MutationObserver) {
+        new MutationObserver(function (muts) {
+          for (var i = 0; i < muts.length; i++) {
+            var a = muts[i].addedNodes;
+            for (var j = 0; j < a.length; j++) {
+              var n = a[j];
+              decorate(n);
+              if (n && n.querySelectorAll) {
+                var s = n.querySelectorAll(".msg");
+                for (var q = 0; q < s.length; q++) decorate(s[q]);
+              }
+              waBanners();
+            }
+          }
+        }).observe(chat, { childList: true });
+      }
+      var ex = chat.querySelectorAll(".msg");
+      for (var i = 0; i < ex.length; i++) decorate(ex[i]);
+      waBanners();
+    }
+  } catch (e) {}
+  // mirror the header status into the profile tab
+  try {
+    var st = $("statusTextEl"), ps = $("profStatus");
+    if (st && ps && window.MutationObserver) {
+      new MutationObserver(function () {
+        try { ps.textContent = st.textContent; } catch (e) {}
+      }).observe(st, { childList: true, characterData: true, subtree: true });
+    }
+  } catch (e) {}
+})();
+</script>
+
+
+<script>
+(function(){
+if (window.root) return;
+var LS = localStorage;
+function lsGet(k,d){ try{ var v=LS.getItem(k); return v==null?d:v; }catch(e){ return d; } }
+function makeFolder(name){
+  var px="sara_kv_"+name+".";
+  return {
+    get: async function(k){ try{ var raw=LS.getItem(px+k); return raw==null?undefined:JSON.parse(raw); }catch(e){ return undefined; } },
+    set: async function(k,v){ LS.setItem(px+k,JSON.stringify(v)); return true; },
+    delete: async function(k){ LS.removeItem(px+k); return true; },
+    keys: async function(){ var out=[]; for(var i=0;i<LS.length;i++){ var k=LS.key(i); if(k&&k.indexOf(px)===0) out.push(k.slice(px.length)); } return out; },
+    entries: async function(){ var ks=await this.keys(); var out=[]; for(var j=0;j<ks.length;j++) out.push([ks[j],await this.get(ks[j])]); return out; },
+    setMany: async function(pairs){ for(var j=0;j<pairs.length;j++) await this.set(pairs[j][0],pairs[j][1]); },
+    getMany: async function(ks){ var out=[]; for(var j=0;j<ks.length;j++) out.push(await this.get(ks[j])); return out; },
+    update: async function(k,fn){ var cur=await this.get(k); var nv=await fn(cur); await this.set(k,nv); return nv; }
+  };
+}
+var kv = new Proxy({}, { get: function(t,prop){ if(prop==='then') return undefined; return makeFolder(String(prop)); } });
+async function superFetch(url,opt){ return fetch(url,opt||{}); }
+async function uploadPlugin(blobOrText,opts){
+  try{
+    var blob=(typeof Blob!=="undefined"&&blobOrText instanceof Blob)?blobOrText:new Blob([String(blobOrText)],{type:"text/plain"});
+    var fd=new FormData(); fd.append("file",blob,"sara-upload.bin");
+    var r=await fetch("https://tmpfiles.org/api/v1/upload",{method:"POST",body:fd});
+    var j=await r.json().catch(function(){return null;});
+    var url=j&&j.data&&j.data.url?j.data.url:null;
+    if(url) url=url.replace("https://tmpfiles.org/","https://tmpfiles.org/dl/");
+    if(!url) return {error:"upload-failed"};
+    return {url:url,size:blob.size};
+  }catch(e){ return {error:String((e&&e.message)||e).slice(0,100)}; }
+}
+uploadPlugin.editable={ get: async function(){ return null; }, set: async function(){ throw new Error('editable not supported standalone'); } };
+async function generateImage(prompt,opts){
+  opts=opts||{};
+  var seed=(opts.seed!=null?opts.seed:Math.floor(Math.random()*999999));
+  var res=String(opts.resolution||"512x768").split("x");
+  var w=parseInt(res[0],10)||512, h=parseInt(res[1],10)||768;
+  var url="https://image.pollinations.ai/prompt/"+encodeURIComponent(String(prompt).slice(0,1500))+"?width="+w+"&height="+h+"&seed="+seed+"&nologo=true";
+  var r=await fetch(url); if(!r.ok) throw new Error('image gen failed '+r.status);
+  var b=await r.blob();
+  var dataUrl=await new Promise(function(res2,rej){ var fr=new FileReader(); fr.onload=function(){res2(fr.result);}; fr.onerror=rej; fr.readAsDataURL(b); });
+  return {dataUrl:dataUrl,canvas:null};
+}
+function blobToDataUrl(blob){ return new Promise(function(res,rej){ var fr=new FileReader(); fr.onload=function(){res(fr.result);}; fr.onerror=rej; fr.readAsDataURL(blob); }); }
+async function generateText(arg){
+  if(arg&&typeof arg==='object'&&arg.getMetaObject) return {maxTokens:8000};
+  var instruction="",startWith="",stop=undefined,onChunk=null;
+  if(typeof arg==="string") instruction=arg;
+  else if(arg&&typeof arg==="object"){ instruction=arg.instruction||""; startWith=arg.startWith||""; if(arg.stopSequences) stop=arg.stopSequences; if(typeof arg.onChunk==="function") onChunk=arg.onChunk; }
+  var base=(lsGet("SARA_API_BASE","https://api.openai.com/v1")||"").replace(/\/$/,"");
+  var key=lsGet("SARA_API_KEY","");
+  var model=lsGet("SARA_API_MODEL","gpt-4o-mini");
+  if(!key) throw new Error("NO_API_KEY: use the bar at the bottom to set your OpenAI-compatible API key.");
+  var contentParts=null;
+  if(Array.isArray(instruction)){
+    var txt=""; var imgBlob=null;
+    for(var i=0;i<instruction.length;i++){ var part=instruction[i]; if(typeof part==='string') txt+=part; else if(part instanceof Blob) imgBlob=part; }
+    if(startWith) txt+="\n\nStart your reply with exactly: "+startWith;
+    if(imgBlob){ var durl=await blobToDataUrl(imgBlob); contentParts=[{type:'text',text:txt},{type:'image_url',image_url:{url:durl}}]; }
+    else contentParts=txt;
+  } else {
+    var t2=String(instruction||'');
+    if(startWith) t2+="\n\nStart your reply with exactly: "+startWith;
+    contentParts=t2;
+  }
+  var ctrl=new AbortController(); var aborted=false;
+  var p=(async function(){
+    var r=await fetch(base+"/chat/completions",{method:"POST",signal:ctrl.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"user",content:contentParts}],stop:stop,temperature:0.9})});
+    if(!r.ok){ var t=await r.text().catch(function(){return "";}); throw new Error("LLM "+r.status+": "+t.slice(0,200)); }
+    var j=await r.json();
+    var text=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+    text=String(text).trim();
+    if(onChunk&&!aborted){ try{ onChunk({textChunk:text,fullTextSoFar:(startWith?startWith+' ':'')+text}); }catch(e){} }
+    var out=(startWith&&text.indexOf(startWith)!==0)?(startWith+' '+text):text;
+    return {text:out};
+  })();
+  p.stop=function(){ aborted=true; try{ctrl.abort();}catch(e){} };
+  return p;
+}
+window.root={kv:kv,superFetch:superFetch,uploadPlugin:uploadPlugin,generateText:generateText,generateImage:generateImage};
+window.__STANDALONE__=true;
+})();
+</script>
+
+<div id="standaloneBar" style="position:fixed;bottom:0;left:0;right:0;z-index:999;background:#14141a;border-top:1px solid rgba(255,111,160,.4);padding:6px 8px;display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px;color:#fff;flex-wrap:wrap">
+  <span>Standalone (GitHub Pages):</span>
+  <input id="saraBaseInput" placeholder="API base" style="width:190px;padding:4px 6px;border-radius:6px;border:1px solid #555;background:#000;color:#fff">
+  <input id="saraKeyInput" type="password" placeholder="API key (sk-...)" style="width:170px;padding:4px 6px;border-radius:6px;border:1px solid #555;background:#000;color:#fff">
+  <input id="saraModelInput" placeholder="model" style="width:130px;padding:4px 6px;border-radius:6px;border:1px solid #555;background:#000;color:#fff">
+  <button id="saraKeySave" style="padding:4px 10px;border-radius:6px">save</button>
+  <span id="saraKeyMsg" style="opacity:.8"></span>
+</div>
+<script>
+(function(){ try{
+  var $=function(id){return document.getElementById(id);};
+  $("saraBaseInput").value=localStorage.getItem("SARA_API_BASE")||"https://api.openai.com/v1";
+  $("saraKeyInput").value=localStorage.getItem("SARA_API_KEY")||"";
+  $("saraModelInput").value=localStorage.getItem("SARA_API_MODEL")||"gpt-4o-mini";
+  $('saraKeySave').onclick=function(){
+    localStorage.setItem("SARA_API_BASE",$("saraBaseInput").value.trim());
+    localStorage.setItem("SARA_API_KEY",$("saraKeyInput").value.trim());
+    localStorage.setItem("SARA_API_MODEL",$("saraModelInput").value.trim()||"gpt-4o-mini");
+    $("saraKeyMsg").textContent="saved";
+    setTimeout(function(){ $("saraKeyMsg").textContent=""; },2000);
+  };
+  document.body.style.paddingBottom="44px";
+}catch(e){} })();
+</script>
+</body>
+</html>

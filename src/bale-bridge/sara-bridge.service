@@ -1,0 +1,16 @@
+[Unit]
+Description=Sara Bale bridge (24/7)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/bale-bridge
+EnvironmentFile=/home/ubuntu/bale-bridge/.env
+ExecStart=/usr/bin/node /home/ubuntu/bale-bridge/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

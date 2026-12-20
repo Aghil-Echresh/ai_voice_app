@@ -1,0 +1,16 @@
+[Unit]
+Description=Sara chat API (for Grok / external apps)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/sara-api
+EnvironmentFile=/home/ubuntu/sara-api/.env
+ExecStart=/usr/bin/node /home/ubuntu/sara-api/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

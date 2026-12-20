@@ -1,0 +1,176 @@
+{
+  "version": 2,
+  "updatedAt": "2026-11-09T09:06:18.233Z",
+  "commands": [
+    {
+      "id": "photo",
+      "fa": "عکس خواستن",
+      "en": "Ask Sara for a photo",
+      "patterns": [
+        "photo",
+        "picture",
+        "selfie",
+        "\\bpic\\b",
+        "image",
+        "/pic",
+        "عکس",
+        "تصویر",
+        "سلفی"
+      ],
+      "action": "sendSearchPhoto(text) → kir2kos vision-verified pick → fallback gallery random → AI generate. Text reply describes the photo lovingly first.",
+      "note": "Photos ONLY on explicit request. Never mention photos otherwise."
+    },
+    {
+      "id": "voice",
+      "fa": "ویس خواستن",
+      "en": "Ask Sara for a voice message",
+      "patterns": [
+        "ویس",
+        "وویس",
+        "وویز",
+        "صدا",
+        "voice note",
+        "voice message",
+        "send.*voice",
+        "with.*voice",
+        "record.*voice"
+      ],
+      "action": "sendFaVoice (Persian) / speakSara (English). Persian replies are ALSO auto-read aloud without being asked.",
+      "note": "Voice message ONLY on explicit request (or live call). Never offer otherwise."
+    },
+    {
+      "id": "story-enter",
+      "fa": "ورود به حالت داستان",
+      "en": "Enter story mode",
+      "patterns": [
+        "داستان",
+        "قصه",
+        "قصّه",
+        "افسانه",
+        "رمان",
+        "📖",
+        "/story",
+        "story-mode button 📖"
+      ],
+      "action": "storyMode=true, 4-8 sentence colloquial Tehrani continuation ending with a hook. Chips: ادامه بده / هیجانی‌ترش کن / عاشقانه‌ترش کن / پایانش کن."
+    },
+    {
+      "id": "story-exit",
+      "fa": "خروج از داستان",
+      "en": "Exit story mode",
+      "patterns": [
+        "پایان داستان",
+        "پایان قصه",
+        "تموم.*داستان",
+        "تمام.*داستان",
+        "خروج از داستان",
+        "پایانش کن",
+        "/endstory",
+        "story-mode button 📖 again"
+      ],
+      "action": "storyMode=false, warm 4-6 sentence ending + one sweet line to Aqeel."
+    },
+    {
+      "id": "clear",
+      "fa": "پاک کردن چت",
+      "en": "Clear chat view (keeps memory)",
+      "patterns": [
+        "🗑 single click",
+        "clearBtn"
+      ],
+      "action": "messages=[] summary='' — long-term profile KEPT."
+    },
+    {
+      "id": "wipe",
+      "fa": "فراموشی کامل",
+      "en": "Wipe ALL memory",
+      "patterns": [
+        "🗑 double-click",
+        "clearBtn dblclick"
+      ],
+      "action": "messages/summary/longTerm/story/photos/voices all deleted from kv."
+    },
+    {
+      "id": "call",
+      "fa": "تماس صوتی زنده",
+      "en": "Live voice call",
+      "patterns": [
+        "📞 callBtn"
+      ],
+      "action": "startCall/endCall — hands-free speech-recognition loop, Sara speaks every reply."
+    },
+    {
+      "id": "mic",
+      "fa": "حرف زدن",
+      "en": "Voice input",
+      "patterns": [
+        "🎤 micBtn"
+      ],
+      "action": "startListening — fa-IR/en-US by convoLang, auto-sends (queued if Sara is replying)."
+    },
+    {
+      "id": "photo-btn",
+      "fa": "دکمه عکس",
+      "en": "Photo button",
+      "patterns": [
+        "📷 photoBtn (+ optional caption text in input)"
+      ],
+      "action": "Uses input text as the photo idea, or a loving selfie if empty."
+    },
+    {
+      "id": "backup-up",
+      "fa": "بکاپ رفتن",
+      "en": "Push backup to GitHub gist",
+      "patterns": [
+        "☁️ panel → ⬆️"
+      ],
+      "action": "ghSyncUp — private gist: sara-memory.json (always) + sara-photos.json / sara-voices.json (optional)."
+    },
+    {
+      "id": "backup-down",
+      "fa": "بکاپ گرفتن",
+      "en": "Pull backup from GitHub gist",
+      "patterns": [
+        "☁️ panel → ⬇️"
+      ],
+      "action": "ghPullDown — applies core + media, then reloads."
+    },
+    {
+      "id": "video",
+      "fa": "ویدیو خواستن",
+      "en": "Ask Sara for a video",
+      "patterns": [
+        "video",
+        "ویدیو",
+        "ویدئو",
+        "کلیپ",
+        "فیلم + بفرست/بده/ببین/نشون/پخش",
+        "xvideos.com/videoNNNN link"
+      ],
+      "action": "sendSearchVideo(text) → kir2kos video archive (themed, shorts first) → exact mp4 via JSON-LD → blurred sfw-click-area player with double-tap ±10s fastforward zones. A pasted xvideos video link → sendXVideo embeds it (embedframe iframe, client-side; no scraping — xvideos is Cloudflare-walled). Text reply mentions sending/putting on the video.",
+      "note": "Videos ONLY on explicit request. Streaming (no download); 'بهترین فیلم چیه' stays a web question."
+    },
+    {
+      "id": "inbound-photo",
+      "fa": "فرستادن عکس برای سارا",
+      "en": "Send Sara a photo",
+      "patterns": [
+        "📎 attach button",
+        "image file"
+      ],
+      "action": "sendUserMedia(file) → Aqeel bubble with the photo → vision (buildPrompt + image blob) → Sara reacts in character, voice + suggestions as usual. Stored in kv uphotos (cap 8) + transcript Aqeel [uphoto id: cap].",
+      "note": "Images ≤25MB. She really sees it (vision), never claims otherwise."
+    },
+    {
+      "id": "inbound-video",
+      "fa": "فرستادن ویدیو برای سارا",
+      "en": "Send Sara a video",
+      "patterns": [
+        "📎 attach button",
+        "video file"
+      ],
+      "action": "sendUserMedia(file) → Aqeel bubble with player → videoFrameBlob extracts one frame → vision on the frame → Sara reacts. Stored in kv uvideos (cap 8, frame poster) + transcript Aqeel [uvideo id: cap].",
+      "note": "Videos ≤100MB. Frame at 25% mark (max 8s). kv keeps poster only, not video bytes."
+    }
+  ]
+}

@@ -1,0 +1,352 @@
+<div id="sara-app" dir="rtl" lang="fa">
+  <style>
+    #sara-app{font-family:system-ui,Tahoma,sans-serif;color:#292433;background:linear-gradient(145deg,#fff6fa,#f5f1ff);padding:14px;border-radius:22px;max-width:820px;margin:auto}
+    #sara-app *{box-sizing:border-box}
+    #sara-app .shell{background:#fff;border:1px solid #f0e7f0;border-radius:20px;padding:16px;box-shadow:0 10px 30px #39204412}
+    #sara-app .head{display:flex;align-items:center;gap:12px}
+    #sara-app .avatar{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#f7e6f0}
+    #sara-app h2{margin:0;font-size:22px}
+    #sara-app .muted{color:#7b7482;font-size:12px}
+    #sara-app .status{margin:12px 0;padding:8px 11px;border-radius:12px;background:#faf7fc;font-size:12px}
+    #sara-app .chat{height:48vh;min-height:300px;max-height:560px;overflow:auto;padding:10px;background:#fbf9fc;border-radius:16px}
+    #sara-app .msg{white-space:pre-wrap;line-height:1.85;padding:10px 13px;margin:8px 0;border-radius:15px;max-width:88%;overflow-wrap:anywhere;font-size:14px}
+    #sara-app .user{background:#eee9f7;margin-right:auto}
+    #sara-app .assistant{background:#ffeaf2;margin-left:auto}
+    #sara-app .compose{display:flex;gap:8px;margin-top:10px}
+    #sara-app input,#sara-app textarea{font:inherit;border:1px solid #e4dce8;border-radius:12px;padding:11px;min-width:0;width:100%;background:#fff}
+    #sara-app .compose input{flex:1}
+    #sara-app button{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:#302638;color:white;cursor:pointer}
+    #sara-app button.secondary{background:#fff;color:#302638;border:1px solid #e5dce8}
+    #sara-app button:disabled{opacity:.5;cursor:not-allowed}
+    #sara-app .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+    #sara-app .panel{margin-top:12px;padding:12px;border:1px solid #eee5f0;border-radius:15px;background:#fff}
+    #sara-app .panel summary{cursor:pointer;font-weight:600}
+    #sara-app .panel textarea{min-height:70px;margin-top:8px}
+    #sara-app .small{font-size:11px;color:#807889;line-height:1.7}
+    #sara-app .pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#f4e9ff;color:#743fa3;font-size:11px}
+    #sara-app .danger{color:#a33151}
+    @media(max-width:520px){#sara-app{padding:7px}#sara-app .shell{padding:11px}#sara-app .chat{height:52vh}#sara-app .msg{max-width:95%}}
+  </style>
+  <section class="shell">
+    <header class="head">
+      <img class="avatar" src="src/file_000000008b8c820aa5eff50f938ad333.png" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='file_000000008b8c820aa5eff50f938ad333.png';}" alt="آواتار سارا">
+      <div><h2>سارا 💗</h2><div class="muted">Sara Live AI · همراه گفت‌وگوی فارسی</div><span class="pill" id="sara-mode">حافظه ترکیبی</span></div>
+    </header>
+    <div class="status" id="sara-status">در حال آماده‌سازی…</div>
+    <div class="chat" id="sara-chat" aria-live="polite"></div>
+    <div class="compose">
+      <input id="sara-input" placeholder="پیامت رو برای سارا بنویس…" autocomplete="off">
+      <button id="sara-send">ارسال</button>
+    </div>
+    <div class="actions">
+      <button class="secondary" id="sara-speak">🔊 پخش پاسخ</button>
+      <button class="secondary" id="sara-mic">🎙️ گفتار یک‌مرحله‌ای</button>
+      <button id="sara-voice-start">▶️ شروع مکالمه صوتی</button>
+      <button class="secondary" id="sara-voice-stop" disabled>⏹ پایان مکالمه</button>
+      <button class="secondary" id="sara-export">⬇️ خروجی حافظه</button>
+      <button class="secondary" id="sara-clear">پاک‌کردن گفت‌وگوی صفحه</button>
+    </div>
+    <details class="panel">
+      <summary>🧠 مدیریت حافظه سارا</summary>
+      <p class="small">خاطره‌ها ابتدا روی همین دستگاه ذخیره می‌شوند. اگر اتصال ابری فعال باشد، نسخه‌ای هم در Supabase نگهداری و همگام می‌شود.</p>
+      <textarea id="sara-memory-input" placeholder="مثلاً: کاربر پاسخ‌های فارسی و کوتاه را ترجیح می‌دهد."></textarea>
+      <div class="actions"><button id="sara-memory-save">ذخیره خاطره</button><button class="secondary" id="sara-memory-sync">همگام‌سازی ابری</button></div>
+      <div id="sara-memory-list" class="small"></div>
+    </details>
+    <details class="panel">
+      <summary>⚙️ وضعیت اتصال</summary>
+      <p class="small">نسخه اولیه: چت از Edge Function استفاده می‌کند. کلید مدل فقط باید در Secrets سمت سرور باشد. کلید عمومی Supabase در این صفحه قرار می‌گیرد و باید با RLS محدود شده باشد.</p>
+      <div class="small" id="sara-connection">اتصال هنوز بررسی نشده است.</div>
+    </details>
+  </section>
+</div>
+
+<script type="module">
+/* Sara Live AI v1.1 — Perchance HTML panel
+   The two Supabase values below are PUBLIC by design (the anon/publishable key
+   is safe to ship in client code). Never paste a model-provider secret or the
+   service-role key here. Supabase dashboard requirements: enable Anonymous
+   sign-ins (Authentication), create the memory table + sara-chat/sara-memory
+   Edge Functions, and keep RLS restrictive. */
+const SARA_CONFIG = {
+  supabaseUrl: "https://fzrrtdhmrbuwsnwzjkoq.supabase.co",
+  supabaseAnonKey: "sb_publishable_wAgPILCmdEwUwcKMRpohkA_ZFL7I0TM",
+  chatPath: "/functions/v1/sara-chat",
+  memoryPath: "/functions/v1/sara-memory"
+};
+
+const el = id => document.getElementById(id);
+const STORE_KEY = "sara-live-ai-v1";
+let state = {history:[], memories:[], session:null, lastAnswer:""};
+let recognition = null;
+let voiceMode = false;
+let singleShot = false;
+let recognitionActive = false;
+let assistantSpeaking = false;
+let pendingSpeech = "";
+let speechPauseTimer = null;
+let restartTimer = null;
+
+function setStatus(message){ el("sara-status").textContent = message; }
+function updateConnection(message){ const c = document.getElementById("sara-connection"); if(c) c.textContent = message; }
+function configured(){ return SARA_CONFIG.supabaseUrl.startsWith("https://") && !SARA_CONFIG.supabaseUrl.includes("YOUR_PROJECT") && SARA_CONFIG.supabaseAnonKey.length > 20 && !SARA_CONFIG.supabaseAnonKey.includes("YOUR_"); }
+function loadLocal(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    state.history = Array.isArray(saved.history) ? saved.history.slice(-60) : [];
+    state.memories = Array.isArray(saved.memories) ? saved.memories : [];
+  } catch(e) { state.history=[]; state.memories=[]; }
+}
+function saveLocal(){
+  localStorage.setItem(STORE_KEY, JSON.stringify({history:state.history.slice(-60),memories:state.memories,updatedAt:new Date().toISOString()}));
+}
+function addMessage(role, text){
+  const node=document.createElement("div");
+  node.className="msg "+role;
+  node.textContent=text;
+  el("sara-chat").appendChild(node);
+  el("sara-chat").scrollTop=el("sara-chat").scrollHeight;
+}
+function renderHistory(){
+  el("sara-chat").textContent="";
+  state.history.forEach(item=>addMessage(item.role==="user"?"user":"assistant",item.content));
+}
+function normalize(s){return String(s).trim().replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ").toLowerCase();}
+function addMemoryLocal(memory){
+  const value=String(memory||"").trim();
+  if(!value) return false;
+  const existing=state.memories.find(item=>normalize(item.memory)===normalize(value));
+  if(existing){existing.updatedAt=new Date().toISOString();existing.synced=false;}
+  else state.memories.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),memory:value,category:"user",importance:3,updatedAt:new Date().toISOString(),synced:false});
+  saveLocal(); renderMemories(); return true;
+}
+function renderMemories(){
+  const target=el("sara-memory-list");
+  target.textContent="";
+  if(!state.memories.length){target.textContent="هنوز خاطره‌ای ثبت نشده.";return;}
+  state.memories.slice(0,20).forEach(item=>{
+    const line=document.createElement("div");
+    line.style.cssText="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f0eaf2";
+    const text=document.createElement("span");text.textContent=item.memory;
+    const del=document.createElement("button");del.className="secondary";del.textContent="حذف";
+    del.addEventListener("click",()=>{state.memories=state.memories.filter(x=>x.id!==item.id);saveLocal();renderMemories();});
+    line.append(text,del);target.appendChild(line);
+  });
+}
+async function getSession(){
+  if(state.session && state.session.access_token) return state.session;
+  try{
+    const raw=JSON.parse(localStorage.getItem("sara-supabase-session")||"null");
+    state.session=(raw && (raw.session || raw)) || null;
+  }catch(e){state.session=null;}
+  if(state.session && state.session.access_token) return state.session;
+  if(!configured()) return null;
+  const response=await fetch(SARA_CONFIG.supabaseUrl+"/auth/v1/signup",{method:"POST",headers:{"Content-Type":"application/json","apikey":SARA_CONFIG.supabaseAnonKey},body:JSON.stringify({data:{app:"sara-live-ai"}})});
+  const data=await response.json().catch(()=>({}));
+  // Current GoTrue wraps the session as {user, session}; older ones return it top-level.
+  const sess=(data && (data.session || data)) || null;
+  if(!response.ok || !sess || !sess.access_token) throw new Error((data && (data.msg||data.message)) || "ورود مهمان ناموفق بود؛ در داشبورد Supabase گزینه Anonymous sign-ins را فعال کن.");
+  state.session=sess;
+  localStorage.setItem("sara-supabase-session",JSON.stringify(sess));
+  return sess;
+}
+async function refreshSession(){
+  const session=await getSession();
+  if(!session || !session.refresh_token) return session;
+  const response=await fetch(SARA_CONFIG.supabaseUrl+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"Content-Type":"application/json","apikey":SARA_CONFIG.supabaseAnonKey},body:JSON.stringify({refresh_token:session.refresh_token})});
+  if(!response.ok){state.session=null;localStorage.removeItem("sara-supabase-session");return getSession();}
+  state.session=await response.json();
+  localStorage.setItem("sara-supabase-session",JSON.stringify(state.session));
+  return state.session;
+}
+async function cloudRequest(path, options={}){
+  const session=await refreshSession();
+  if(!session) throw new Error("اتصال ابری تنظیم نشده است.");
+  const response=await fetch(SARA_CONFIG.supabaseUrl+path,{...options,headers:{"Content-Type":"application/json","apikey":SARA_CONFIG.supabaseAnonKey,"Authorization":"Bearer "+session.access_token,...(options.headers||{})}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data.error||data.message||"خطای سرویس ابری");
+  return data;
+}
+async function syncMemory(){
+  if(!configured()){setStatus("حافظه محلی فعال است؛ برای ابر، تنظیمات Supabase را وارد کن.");return;}
+  setStatus("در حال همگام‌سازی حافظه…");
+  try{
+    const remote=await cloudRequest(SARA_CONFIG.memoryPath);
+    const remoteItems=remote.memories||[];
+    remoteItems.forEach(item=>{
+      const local=state.memories.find(x=>normalize(x.memory)===normalize(item.memory));
+      if(!local) state.memories.push({id:item.id,cloudId:item.id,memory:item.memory,category:item.category||"general",importance:item.importance||3,updatedAt:item.updated_at||new Date().toISOString(),synced:true});
+      else {
+        local.cloudId=item.id;
+        const localTime=Date.parse(local.updatedAt||0);
+        const cloudTime=Date.parse(item.updated_at||0);
+        if(cloudTime>localTime){
+          local.updatedAt=item.updated_at;
+          local.category=item.category||local.category;
+          local.importance=item.importance||local.importance;
+          local.synced=true;
+        } else if(localTime>cloudTime){
+          local.synced=false;
+        } else local.synced=true;
+      }
+    });
+    for(const item of state.memories.filter(x=>!x.synced)){
+      const payload={memory:item.memory,category:item.category||"general",importance:item.importance||3,source:"perchance-local"};
+      if(item.cloudId){
+        await cloudRequest(SARA_CONFIG.memoryPath,{method:"PATCH",body:JSON.stringify({id:item.cloudId,...payload})});
+      } else {
+        const created=await cloudRequest(SARA_CONFIG.memoryPath,{method:"POST",body:JSON.stringify(payload)});
+        if(created.memory && created.memory.id)item.cloudId=created.memory.id;
+      }
+      item.synced=true;
+    }
+    saveLocal();renderMemories();setStatus("حافظه محلی و ابری همگام شد 💗");updateConnection("متصل ✅ چت و حافظه ابری پاسخ می‌دهند.");
+  }catch(error){setStatus("حافظه محلی امن باقی ماند؛ همگام‌سازی ابری انجام نشد: "+error.message);updateConnection("قطع ❌ "+error.message);}
+}
+async function sendMessage(){
+  const input=el("sara-input");
+  const text=input.value.trim();
+  if(!text)return;
+  input.value="";
+  state.history.push({role:"user",content:text});
+  addMessage("user",text);saveLocal();
+  el("sara-send").disabled=true;setStatus("سارا داره فکر می‌کنه…");
+  try{
+    if(!configured()) throw new Error("برای فعال شدن پاسخ هوش مصنوعی، تنظیمات Supabase را در SARA_CONFIG وارد کن.");
+    const data=await cloudRequest(SARA_CONFIG.chatPath,{method:"POST",body:JSON.stringify({message:text,history:state.history.slice(0,-1).slice(-12)})});
+    const answer=String(data.answer||"پاسخی دریافت نشد.");
+    state.lastAnswer=answer;
+    state.history.push({role:"assistant",content:answer});
+    addMessage("assistant",answer);saveLocal();setStatus("سارا آماده است 💗");
+    speak(answer);
+  }catch(error){addMessage("assistant","اتصال چت برقرار نشد: "+error.message);setStatus("پیام در حافظه محلی ثبت شد؛ سرویس چت نیاز به بررسی دارد.");if(voiceMode)scheduleListening();}
+  finally{el("sara-send").disabled=false;}
+}
+function stopListening(){
+  if(speechPauseTimer){clearTimeout(speechPauseTimer);speechPauseTimer=null;}
+  if(recognition && recognitionActive){
+    try{recognition.stop();}catch(e){}
+  }
+}
+function startListening(){
+  if(!voiceMode || assistantSpeaking || !recognition || recognitionActive)return;
+  try{
+    recognition.start();
+    recognitionActive=true;
+    setStatus("سارا گوش می‌دهد… صحبت کن 💗");
+  }catch(error){
+    recognitionActive=false;
+    setStatus("شروع میکروفون ناموفق بود؛ مجوز میکروفون را بررسی کن.");
+  }
+}
+function scheduleListening(){
+  if(!voiceMode || assistantSpeaking)return;
+  if(restartTimer)clearTimeout(restartTimer);
+  restartTimer=setTimeout(()=>{restartTimer=null;startListening();},650);
+}
+function speak(text){
+  if(!text || !("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  assistantSpeaking=true;
+  stopListening();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang="fa-IR";
+  utterance.rate=.90;
+  utterance.pitch=1.20;
+  utterance.volume=1;
+  utterance.onend=()=>{
+    assistantSpeaking=false;
+    if(voiceMode)scheduleListening();
+  };
+  utterance.onerror=()=>{
+    assistantSpeaking=false;
+    if(voiceMode)scheduleListening();
+  };
+  speechSynthesis.speak(utterance);
+}
+function setupMic(){
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Speech){
+    el("sara-mic").disabled=true;
+    el("sara-voice-start").disabled=true;
+    el("sara-mic").textContent="گفتار پشتیبانی نمی‌شود";
+    setStatus("این مرورگر از تشخیص گفتار پشتیبانی نمی‌کند؛ Chrome را امتحان کن.");
+    return;
+  }
+  recognition=new Speech();
+  recognition.lang="fa-IR";
+  recognition.interimResults=false;
+  recognition.continuous=true;
+  recognition.maxAlternatives=1;
+  recognition.onresult=event=>{
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      const result=event.results[i];
+      if(result.isFinal)pendingSpeech+=(pendingSpeech?" ":"")+result[0].transcript.trim();
+    }
+    if(pendingSpeech){
+      if(speechPauseTimer)clearTimeout(speechPauseTimer);
+      speechPauseTimer=setTimeout(()=>stopListening(),1000);
+    }
+  };
+  recognition.onerror=event=>{
+    if(event.error!=="no-speech" && event.error!=="aborted")setStatus("خطای میکروفون: "+event.error);
+  };
+  recognition.onend=()=>{
+    recognitionActive=false;
+    if(pendingSpeech.trim()){
+      const spoken=pendingSpeech.trim();
+      pendingSpeech="";
+      if(singleShot){singleShot=false;voiceMode=false;}
+      el("sara-input").value=spoken;
+      sendMessage();
+      return;
+    }
+    if(singleShot){singleShot=false;voiceMode=false;setStatus("سارا آماده است 💗");}
+    else scheduleListening();
+  };
+  el("sara-mic").addEventListener("click",()=>{
+    if(voiceMode){setStatus("مکالمه زنده فعال است؛ برای پایان، دکمه پایان مکالمه را بزن.");return;}
+    if(!window.isSecureContext){setStatus("برای استفاده از میکروفون، صفحه باید روی HTTPS باز شود.");return;}
+    pendingSpeech="";
+    singleShot=true;
+    voiceMode=true;
+    startListening();
+  });
+  el("sara-voice-start").addEventListener("click",()=>{
+    if(!window.isSecureContext){setStatus("برای استفاده از میکروفون، صفحه باید روی HTTPS باز شود.");return;}
+    singleShot=false;
+    voiceMode=true;
+    el("sara-voice-start").disabled=true;
+    el("sara-voice-stop").disabled=false;
+    pendingSpeech="";
+    startListening();
+  });
+  el("sara-voice-stop").addEventListener("click",()=>{
+    singleShot=false;
+    voiceMode=false;
+    if(restartTimer)clearTimeout(restartTimer);
+    pendingSpeech="";
+    stopListening();
+    if("speechSynthesis" in window)speechSynthesis.cancel();
+    assistantSpeaking=false;
+    el("sara-voice-start").disabled=false;
+    el("sara-voice-stop").disabled=true;
+    setStatus("مکالمه صوتی پایان یافت.");
+  });
+}
+function exportMemory(){
+  const blob=new Blob([JSON.stringify({memories:state.memories,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="sara-memory-backup.json";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+loadLocal();renderHistory();renderMemories();setupMic();
+if(state.history.length===0)addMessage("assistant","سلام عقیل جان 🌷 من سارا هستم. می‌تونیم از همین‌جا شروع کنیم.");
+setStatus(configured()?"در حال اتصال به حافظه ابری…":"حافظه محلی آماده است؛ تنظیمات ابر هنوز وارد نشده.");
+if(configured()){updateConnection("در حال بررسی اتصال…");getSession().then(()=>syncMemory()).catch(error=>{setStatus("حافظه محلی فعال است؛ اتصال ابری: "+error.message);updateConnection("قطع ❌ "+error.message);});}else{updateConnection("حالت محلی — کلید ابری تنظیم نشده.");}
+el("sara-send").addEventListener("click",sendMessage);
+el("sara-input").addEventListener("keydown",event=>{if(event.key==="Enter")sendMessage();});
+el("sara-speak").addEventListener("click",()=>speak(state.lastAnswer));
+el("sara-memory-save").addEventListener("click",()=>{const value=el("sara-memory-input").value;if(addMemoryLocal(value)){el("sara-memory-input").value="";setStatus("خاطره روی دستگاه ذخیره شد.");if(configured())syncMemory();}});
+el("sara-memory-sync").addEventListener("click",syncMemory);
+el("sara-export").addEventListener("click",exportMemory);
+el("sara-clear").addEventListener("click",()=>{state.history=[];state.lastAnswer="";saveLocal();renderHistory();setStatus("گفت‌وگوی صفحه پاک شد؛ خاطره‌ها باقی ماندند.");});
+</script>

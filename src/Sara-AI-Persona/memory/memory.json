@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "savedAt": 0,
+  "profile": "",
+  "summary": "",
+  "recent": [],
+  "story": "",
+  "settings": {
+    "voiceOn": true
+  },
+  "_schema": {
+    "profile": "long-term facts about Aqeel + relationship (under 15 lines), updated every ~6 turns",
+    "summary": "rolling summary of older conversation (compaction when over token budget)",
+    "recent": "last KEEP=10 raw transcript lines: 'Aqeel: ...' / 'Sara: ...' / 'Sara [photo pid: cap]' / 'Sara [voice vid: cap]' / '[story]-tagged fiction'",
+    "story": "story bible (fiction tracker, under 10 lines) — never mixed into profile",
+    "settings": "persisted UI prefs (voiceOn)"
+  }
+}

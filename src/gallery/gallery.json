@@ -1,0 +1,32 @@
+[
+  {
+    "id": "k1",
+    "file": "k1.jpg",
+    "cap": "کنار پنجره با نور آفتاب — پیراهن کرم",
+    "memory": "quiet sunny moment by the window, beige shirt, thoughtful look"
+  },
+  {
+    "id": "k2",
+    "file": "k2.jpg",
+    "cap": "تولد با کیک و شمع روی تخت — گلبرگ رز",
+    "memory": "birthday surprise on the bed, cake with lit candles, rose petals everywhere"
+  },
+  {
+    "id": "k3",
+    "file": "k3.jpg",
+    "cap": "توی خیابون با قهوه — کت جین و موهای قرمز",
+    "memory": "day out on a busy street, denim jacket, coffee in hand, maroon hair, sunglasses on head"
+  },
+  {
+    "id": "k4",
+    "file": "k4.jpg",
+    "cap": "پرتره سیاه‌سفید با عینک دودی",
+    "memory": "black-and-white portrait, sunglasses, dark elegant look"
+  },
+  {
+    "id": "k5",
+    "file": "k5.jpg",
+    "cap": "پله‌های هتل با کت سرمه‌ای",
+    "memory": "grand hotel staircase with chandelier, navy blazer, proud smile"
+  }
+]
