@@ -87,21 +87,19 @@ export default {
       // ---- chat (normal or streaming) ----
       if (url.pathname === "/") {
         const body = await request.json();
-        const message = String(body.message || "").trim().slice(0, 30000);
+        const message = String(body.message || "").trim().slice(0, 4000);
         if (!message) return json({ ok: false, error: "پیام خالی است" }, 400);
         if (!validId(body.clientId)) return json({ ok: false, error: "Valid clientId is required" }, 400);
         const key = keyFor(body.clientId);
-        const skipSave = body.save === false; // long prompt-blob callers (Sara standalone) manage their own history
-        const saved = skipSave ? { history: [] } : await env.MEMORY.get(key, "json") || { history: [] };
+        const saved = await env.MEMORY.get(key, "json") || { history: [] };
         const prior = cleanHistory(saved.history).slice(-18);
         const incoming = cleanHistory(body.history).slice(-12);
         const history = prior.length ? prior : incoming.slice(0, -1);
-        const systemText = (typeof body.system === "string" && body.system.trim()) ? body.system.slice(0, 24000) : SYSTEM;
-        const messages = [{ role: "system", content: systemText }, ...history, { role: "user", content: message }];
+        const messages = [{ role: "system", content: SYSTEM }, ...history, { role: "user", content: message }];
         const model = env.AI_MODEL || DEFAULT_MODEL;
 
         if (body.stream) {
-          const aiStream = await env.AI.run(model, { messages, max_tokens: 900, temperature: 0.7, stream: true });
+          const aiStream = await env.AI.run(model, { messages, max_tokens: 600, temperature: 0.7, stream: true });
           const enc = new TextEncoder(), dec = new TextDecoder();
           let buf = "", answer = "";
           const handle = (line, ctrl) => {
@@ -122,17 +120,17 @@ export default {
             async flush(ctrl) {
               if (buf) handle(buf, ctrl);
               answer = answer.trim();
-              if (answer) { if (!skipSave) await saveTurn(env, key, history, message, answer); ctrl.enqueue(enc.encode("data: " + JSON.stringify({ done: true }) + "\n\n")); }
+              if (answer) { await saveTurn(env, key, history, message, answer); ctrl.enqueue(enc.encode("data: " + JSON.stringify({ done: true }) + "\n\n")); }
               else ctrl.enqueue(enc.encode("data: " + JSON.stringify({ error: "پاسخ خالی از AI" }) + "\n\n"));
             }
           });
           return new Response(aiStream.pipeThrough(ts), { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", ...CORS } });
         }
 
-        const result = await env.AI.run(model, { messages, max_tokens: 900, temperature: 0.7 });
+        const result = await env.AI.run(model, { messages, max_tokens: 600, temperature: 0.7 });
         const answer = String(result?.response || "").trim();
         if (!answer) return json({ ok: false, error: "پاسخ خالی از AI" }, 502);
-        if (!skipSave) await saveTurn(env, key, history, message, answer);
+        await saveTurn(env, key, history, message, answer);
         return json({ ok: true, answer });
       }
       return json({ ok: false, error: "Not found" }, 404);
