@@ -421,6 +421,114 @@
 <link rel="stylesheet" href="src/styles/sara.css">
 <link rel="stylesheet" href="src/styles/nika.css">
 <link rel="stylesheet" href="src/styles/whatsapp.css">
+
+<script>
+(function(){
+if (window.root) return;
+var LS = localStorage;
+function lsGet(k,d){ try{ var v=LS.getItem(k); return v==null?d:v; }catch(e){ return d; } }
+function makeFolder(name){
+  var px="sara_kv_"+name+".";
+  return {
+    get: async function(k){ try{ var raw=LS.getItem(px+k); return raw==null?undefined:JSON.parse(raw); }catch(e){ return undefined; } },
+    set: async function(k,v){ LS.setItem(px+k,JSON.stringify(v)); return true; },
+    delete: async function(k){ LS.removeItem(px+k); return true; },
+    keys: async function(){ var out=[]; for(var i=0;i<LS.length;i++){ var k=LS.key(i); if(k&&k.indexOf(px)===0) out.push(k.slice(px.length)); } return out; },
+    entries: async function(){ var ks=await this.keys(); var out=[]; for(var j=0;j<ks.length;j++) out.push([ks[j],await this.get(ks[j])]); return out; },
+    setMany: async function(pairs){ for(var j=0;j<pairs.length;j++) await this.set(pairs[j][0],pairs[j][1]); },
+    getMany: async function(ks){ var out=[]; for(var j=0;j<ks.length;j++) out.push(await this.get(ks[j])); return out; },
+    update: async function(k,fn){ var cur=await this.get(k); var nv=await fn(cur); await this.set(k,nv); return nv; }
+  };
+}
+var kv = new Proxy({}, { get: function(t,prop){ if(prop==='then') return undefined; return makeFolder(String(prop)); } });
+async function superFetch(url,opt){ return fetch(url,opt||{}); }
+async function uploadPlugin(blobOrText,opts){
+  try{
+    var blob=(typeof Blob!=="undefined"&&blobOrText instanceof Blob)?blobOrText:new Blob([String(blobOrText)],{type:"text/plain"});
+    var fd=new FormData(); fd.append("file",blob,"sara-upload.bin");
+    var r=await fetch("https://tmpfiles.org/api/v1/upload",{method:"POST",body:fd});
+    var j=await r.json().catch(function(){return null;});
+    var url=j&&j.data&&j.data.url?j.data.url:null;
+    if(url) url=url.replace("https://tmpfiles.org/","https://tmpfiles.org/dl/");
+    if(!url) return {error:"upload-failed"};
+    return {url:url,size:blob.size};
+  }catch(e){ return {error:String((e&&e.message)||e).slice(0,100)}; }
+}
+uploadPlugin.editable={ get: async function(){ return null; }, set: async function(){ throw new Error('editable not supported standalone'); } };
+async function generateImage(prompt,opts){
+  opts=opts||{};
+  var seed=(opts.seed!=null?opts.seed:Math.floor(Math.random()*999999));
+  var res=String(opts.resolution||"512x768").split("x");
+  var w=parseInt(res[0],10)||512, h=parseInt(res[1],10)||768;
+  var url="https://image.pollinations.ai/prompt/"+encodeURIComponent(String(prompt).slice(0,1500))+"?width="+w+"&height="+h+"&seed="+seed+"&nologo=true";
+  var r=await fetch(url); if(!r.ok) throw new Error('image gen failed '+r.status);
+  var b=await r.blob();
+  var dataUrl=await new Promise(function(res2,rej){ var fr=new FileReader(); fr.onload=function(){res2(fr.result);}; fr.onerror=rej; fr.readAsDataURL(b); });
+  return {dataUrl:dataUrl,canvas:null};
+}
+function blobToDataUrl(blob){ return new Promise(function(res,rej){ var fr=new FileReader(); fr.onload=function(){res(fr.result);}; fr.onerror=rej; fr.readAsDataURL(blob); }); }
+function cfClientId(){ try{ var id=localStorage.getItem("ai_voice_client_id"); if(id&&/^[a-zA-Z0-9_-]{16,80}$/.test(id)) return id; id="sara"+Date.now().toString(36)+Math.random().toString(36).slice(2,18); localStorage.setItem("ai_voice_client_id",id); return id; }catch(e){ return "saraFallbackClientId123456"; } }
+async function cfWorkerGenerate(arg){ // no API key set -> use the deployed Cloudflare worker (ai-voice-worker, keyless server-side)
+  var instruction="",startWith="",stop=undefined,onChunk=null;
+  if(typeof arg==="string") instruction=arg;
+  else if(arg&&typeof arg==="object"){ instruction=arg.instruction||""; startWith=arg.startWith||""; if(arg.stopSequences) stop=arg.stopSequences; if(typeof arg.onChunk==="function") onChunk=arg.onChunk; }
+  var txt="";
+  if(Array.isArray(instruction)){ for(var i=0;i<instruction.length;i++){ if(typeof instruction[i]==="string") txt+=instruction[i]; } }
+  else txt=String(instruction||"");
+  if(startWith) txt+="\n\nStart your reply with exactly: "+startWith;
+  var mi=txt.indexOf("<MESSAGES>"); var system=mi>0?txt.slice(0,mi):null; var message=mi>0?txt.slice(mi):txt;
+  var ctrl=new AbortController(); var aborted=false;
+  var p=(async function(){
+    var r=await fetch("https://ai-voice-worker.aghilechresh83.workers.dev/",{method:"POST",signal:ctrl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:cfClientId(),message:message,system:system,save:false})});
+    if(!r.ok){ var t=await r.text().catch(function(){return "";}); throw new Error("Worker LLM "+r.status+": "+t.slice(0,200)); }
+    var j=await r.json();
+    var text=String(j.answer||"").trim();
+    if(stop) for(var s2=0;s2<stop.length;s2++){ var ix=text.indexOf(stop[s2]); if(ix>0) text=text.slice(0,ix).trim(); }
+    if(onChunk&&!aborted){ try{ onChunk({textChunk:text,fullTextSoFar:text}); }catch(e){} }
+    return {text:text};
+  })();
+  p.stop=function(){ aborted=true; try{ctrl.abort();}catch(e){} };
+  return p;
+}
+async function generateText(arg){
+  if(arg&&typeof arg==='object'&&arg.getMetaObject) return {maxTokens:8000};
+  var instruction="",startWith="",stop=undefined,onChunk=null;
+  if(typeof arg==="string") instruction=arg;
+  else if(arg&&typeof arg==="object"){ instruction=arg.instruction||""; startWith=arg.startWith||""; if(arg.stopSequences) stop=arg.stopSequences; if(typeof arg.onChunk==="function") onChunk=arg.onChunk; }
+  var base=(lsGet("SARA_API_BASE","https://api.openai.com/v1")||"").replace(/\/$/,"");
+  var key=lsGet("SARA_API_KEY","");
+  var model=lsGet("SARA_API_MODEL","gpt-4o-mini");
+  if(!key) return cfWorkerGenerate(arg); // no key typed in the bar -> free Cloudflare worker fallback
+  var contentParts=null;
+  if(Array.isArray(instruction)){
+    var txt=""; var imgBlob=null;
+    for(var i=0;i<instruction.length;i++){ var part=instruction[i]; if(typeof part==='string') txt+=part; else if(part instanceof Blob) imgBlob=part; }
+    if(startWith) txt+="\n\nStart your reply with exactly: "+startWith;
+    if(imgBlob){ var durl=await blobToDataUrl(imgBlob); contentParts=[{type:'text',text:txt},{type:'image_url',image_url:{url:durl}}]; }
+    else contentParts=txt;
+  } else {
+    var t2=String(instruction||'');
+    if(startWith) t2+="\n\nStart your reply with exactly: "+startWith;
+    contentParts=t2;
+  }
+  var ctrl=new AbortController(); var aborted=false;
+  var p=(async function(){
+    var r=await fetch(base+"/chat/completions",{method:"POST",signal:ctrl.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"user",content:contentParts}],stop:stop,temperature:0.9})});
+    if(!r.ok){ var t=await r.text().catch(function(){return "";}); throw new Error("LLM "+r.status+": "+t.slice(0,200)); }
+    var j=await r.json();
+    var text=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+    text=String(text).trim();
+    if(onChunk&&!aborted){ try{ onChunk({textChunk:text,fullTextSoFar:(startWith?startWith+' ':'')+text}); }catch(e){} }
+    var out=(startWith&&text.indexOf(startWith)!==0)?(startWith+' '+text):text;
+    return {text:out};
+  })();
+  p.stop=function(){ aborted=true; try{ctrl.abort();}catch(e){} };
+  return p;
+}
+window.root={kv:kv,superFetch:superFetch,uploadPlugin:uploadPlugin,generateText:generateText,generateImage:generateImage};
+window.__STANDALONE__=true;
+})();
+</script>
 <script src="src/sara.js"></script>
 <script src="src/nika.js"></script>
 <script src="src/sara-sounds.js"></script>
@@ -610,93 +718,9 @@
 </script>
 
 
-<script>
-(function(){
-if (window.root) return;
-var LS = localStorage;
-function lsGet(k,d){ try{ var v=LS.getItem(k); return v==null?d:v; }catch(e){ return d; } }
-function makeFolder(name){
-  var px="sara_kv_"+name+".";
-  return {
-    get: async function(k){ try{ var raw=LS.getItem(px+k); return raw==null?undefined:JSON.parse(raw); }catch(e){ return undefined; } },
-    set: async function(k,v){ LS.setItem(px+k,JSON.stringify(v)); return true; },
-    delete: async function(k){ LS.removeItem(px+k); return true; },
-    keys: async function(){ var out=[]; for(var i=0;i<LS.length;i++){ var k=LS.key(i); if(k&&k.indexOf(px)===0) out.push(k.slice(px.length)); } return out; },
-    entries: async function(){ var ks=await this.keys(); var out=[]; for(var j=0;j<ks.length;j++) out.push([ks[j],await this.get(ks[j])]); return out; },
-    setMany: async function(pairs){ for(var j=0;j<pairs.length;j++) await this.set(pairs[j][0],pairs[j][1]); },
-    getMany: async function(ks){ var out=[]; for(var j=0;j<ks.length;j++) out.push(await this.get(ks[j])); return out; },
-    update: async function(k,fn){ var cur=await this.get(k); var nv=await fn(cur); await this.set(k,nv); return nv; }
-  };
-}
-var kv = new Proxy({}, { get: function(t,prop){ if(prop==='then') return undefined; return makeFolder(String(prop)); } });
-async function superFetch(url,opt){ return fetch(url,opt||{}); }
-async function uploadPlugin(blobOrText,opts){
-  try{
-    var blob=(typeof Blob!=="undefined"&&blobOrText instanceof Blob)?blobOrText:new Blob([String(blobOrText)],{type:"text/plain"});
-    var fd=new FormData(); fd.append("file",blob,"sara-upload.bin");
-    var r=await fetch("https://tmpfiles.org/api/v1/upload",{method:"POST",body:fd});
-    var j=await r.json().catch(function(){return null;});
-    var url=j&&j.data&&j.data.url?j.data.url:null;
-    if(url) url=url.replace("https://tmpfiles.org/","https://tmpfiles.org/dl/");
-    if(!url) return {error:"upload-failed"};
-    return {url:url,size:blob.size};
-  }catch(e){ return {error:String((e&&e.message)||e).slice(0,100)}; }
-}
-uploadPlugin.editable={ get: async function(){ return null; }, set: async function(){ throw new Error('editable not supported standalone'); } };
-async function generateImage(prompt,opts){
-  opts=opts||{};
-  var seed=(opts.seed!=null?opts.seed:Math.floor(Math.random()*999999));
-  var res=String(opts.resolution||"512x768").split("x");
-  var w=parseInt(res[0],10)||512, h=parseInt(res[1],10)||768;
-  var url="https://image.pollinations.ai/prompt/"+encodeURIComponent(String(prompt).slice(0,1500))+"?width="+w+"&height="+h+"&seed="+seed+"&nologo=true";
-  var r=await fetch(url); if(!r.ok) throw new Error('image gen failed '+r.status);
-  var b=await r.blob();
-  var dataUrl=await new Promise(function(res2,rej){ var fr=new FileReader(); fr.onload=function(){res2(fr.result);}; fr.onerror=rej; fr.readAsDataURL(b); });
-  return {dataUrl:dataUrl,canvas:null};
-}
-function blobToDataUrl(blob){ return new Promise(function(res,rej){ var fr=new FileReader(); fr.onload=function(){res(fr.result);}; fr.onerror=rej; fr.readAsDataURL(blob); }); }
-async function generateText(arg){
-  if(arg&&typeof arg==='object'&&arg.getMetaObject) return {maxTokens:8000};
-  var instruction="",startWith="",stop=undefined,onChunk=null;
-  if(typeof arg==="string") instruction=arg;
-  else if(arg&&typeof arg==="object"){ instruction=arg.instruction||""; startWith=arg.startWith||""; if(arg.stopSequences) stop=arg.stopSequences; if(typeof arg.onChunk==="function") onChunk=arg.onChunk; }
-  var base=(lsGet("SARA_API_BASE","https://api.openai.com/v1")||"").replace(/\/$/,"");
-  var key=lsGet("SARA_API_KEY","");
-  var model=lsGet("SARA_API_MODEL","gpt-4o-mini");
-  if(!key) throw new Error("NO_API_KEY: use the bar at the bottom to set your OpenAI-compatible API key.");
-  var contentParts=null;
-  if(Array.isArray(instruction)){
-    var txt=""; var imgBlob=null;
-    for(var i=0;i<instruction.length;i++){ var part=instruction[i]; if(typeof part==='string') txt+=part; else if(part instanceof Blob) imgBlob=part; }
-    if(startWith) txt+="\n\nStart your reply with exactly: "+startWith;
-    if(imgBlob){ var durl=await blobToDataUrl(imgBlob); contentParts=[{type:'text',text:txt},{type:'image_url',image_url:{url:durl}}]; }
-    else contentParts=txt;
-  } else {
-    var t2=String(instruction||'');
-    if(startWith) t2+="\n\nStart your reply with exactly: "+startWith;
-    contentParts=t2;
-  }
-  var ctrl=new AbortController(); var aborted=false;
-  var p=(async function(){
-    var r=await fetch(base+"/chat/completions",{method:"POST",signal:ctrl.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"user",content:contentParts}],stop:stop,temperature:0.9})});
-    if(!r.ok){ var t=await r.text().catch(function(){return "";}); throw new Error("LLM "+r.status+": "+t.slice(0,200)); }
-    var j=await r.json();
-    var text=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
-    text=String(text).trim();
-    if(onChunk&&!aborted){ try{ onChunk({textChunk:text,fullTextSoFar:(startWith?startWith+' ':'')+text}); }catch(e){} }
-    var out=(startWith&&text.indexOf(startWith)!==0)?(startWith+' '+text):text;
-    return {text:out};
-  })();
-  p.stop=function(){ aborted=true; try{ctrl.abort();}catch(e){} };
-  return p;
-}
-window.root={kv:kv,superFetch:superFetch,uploadPlugin:uploadPlugin,generateText:generateText,generateImage:generateImage};
-window.__STANDALONE__=true;
-})();
-</script>
 
 <div id="standaloneBar" style="position:fixed;bottom:0;left:0;right:0;z-index:999;background:#14141a;border-top:1px solid rgba(255,111,160,.4);padding:6px 8px;display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px;color:#fff;flex-wrap:wrap">
-  <span>Standalone (GitHub Pages):</span>
+  <span>Standalone (API key optional — without one, Sara uses your Cloudflare worker):</span>
   <input id="saraBaseInput" placeholder="API base" style="width:190px;padding:4px 6px;border-radius:6px;border:1px solid #555;background:#000;color:#fff">
   <input id="saraKeyInput" type="password" placeholder="API key (sk-...)" style="width:170px;padding:4px 6px;border-radius:6px;border:1px solid #555;background:#000;color:#fff">
   <input id="saraModelInput" placeholder="model" style="width:130px;padding:4px 6px;border-radius:6px;border:1px solid #555;background:#000;color:#fff">
