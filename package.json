@@ -1,0 +1,11 @@
+{
+  "name": "ai-voice-app-hackrouter-test",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:hackrouter": "node test.mjs"
+  },
+  "dependencies": {
+    "openai": "^5.0.0"
+  }
+}
