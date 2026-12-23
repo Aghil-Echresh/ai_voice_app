@@ -3,6 +3,6 @@
   "main": "worker.js",
   "compatibility_date": "2026-09-05",
   "vars": {
-    "AI_MODEL": "gpt-5-mini"
+    "AI_MODEL": "deepseek-v4.1-flash"
   }
 }
