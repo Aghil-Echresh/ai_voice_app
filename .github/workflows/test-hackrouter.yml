@@ -1,0 +1,28 @@
+name: Test HackRouter
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-native-assistant
+    paths:
+      - "test.mjs"
+      - "package.json"
+      - ".github/workflows/test-hackrouter.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Test HackRouter connection
+        env:
+          HACKROUTER_KEY: ${{ secrets.HACKROUTER_KEY }}
+        run: npm run test:hackrouter
