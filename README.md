@@ -4,34 +4,36 @@
 
 ## اتصال هوش مصنوعی: HackRouter
 
-این پروژه از HackRouter به‌عنوان درگاه مدل استفاده می‌کند.
+این پروژه از HackRouter با رابط سازگار با OpenAI استفاده می‌کند.
 
-- OpenAI-compatible base URL: `https://api.hackrouter.ai/v1`
+- Base URL: `https://api.hackrouter.ai/v1`
 - مدل پیش‌فرض: `deepseek-v4.1-flash`
 - کلید محرمانه: `HACKROUTER_KEY`
-- متغیر اختیاری انتخاب مدل: `AI_MODEL`
+- انتخاب مدل در Cloudflare Worker: `AI_MODEL`
+- انتخاب مدل در Python: `HACKROUTER_MODEL`
 
 ### تنظیم Cloudflare Worker
 
 در Cloudflare Dashboard → Workers & Pages → `ai-voice-worker` → Settings → Variables and Secrets:
 
 1. یک Secret با نام `HACKROUTER_KEY` بساز و کلید HackRouter را به‌عنوان مقدار وارد کن.
-2. در صورت نیاز، متغیر متنی `AI_MODEL` را برای تغییر مدل تنظیم کن؛ اگر تنظیم نشود، `deepseek-v4.1-flash` استفاده می‌شود.
+2. در صورت نیاز متغیر `AI_MODEL` را تغییر بده؛ مقدار پیش‌فرض `deepseek-v4.1-flash` است.
 3. دیگر نیازی به `OPENAI_API_KEY` نیست.
 
-کلید را در GitHub، فایل‌های فرانت‌اند یا گفتگو قرار نده. Worker کلید را فقط از Secret محیطی می‌خواند.
+کلید را در GitHub یا فایل‌های فرانت‌اند قرار نده. Worker کلید را فقط از Secret محیطی می‌خواند.
 
-### اجرای Python client
+### اجرای Python client با OpenAI SDK
 
-در محیط اجرا، کلید را به‌صورت متغیر محیطی تنظیم کن:
+وابستگی‌ها را نصب کن و متغیرها را تنظیم کن:
 
 ```bash
+pip install -r requirements.txt
 export HACKROUTER_KEY="کلید-خودت"
-export AI_MODEL="deepseek-v4.1-flash"
+export HACKROUTER_MODEL="deepseek-v4.1-flash"
 python app.py
 ```
 
-کد Python نیز کلید را از محیط می‌خواند و از همان مدل پیش‌فرض استفاده می‌کند.
+کد Python از کتابخانهٔ رسمی `openai` و آدرس HackRouter استفاده می‌کند.
 
 ## استقرار فعال
 
